@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 
 type Department = "IT" | "Digital Banking" | "HR" | "SME & MF Lending" | "Finance Department" | "Central Trade Operation" | "Risk Department";
-type Entry = { yesNo: string; location: string; hours: string; remarks: string };
-type WorkflowValue = { actual: string; occurred: string; location: string; remarks: string; resignedStaff?: string; currentStaff?: string };
+type Incident = { location: string; hours: string };
+type Entry = { yesNo: string; incidents: Incident[]; remarks: string };
+type WorkflowValue = { actual: string; occurred: string; location: string; remarks: string; incidents?: Incident[]; resignedStaff?: string; currentStaff?: string };
 type WorkflowSubmission = {
   id: string; department: string; period: string; frequency: string; dueDate: string;
   status: "REQUESTED" | "SUBMITTED" | "RETURNED" | "APPROVED"; requestedAt: string;
@@ -43,7 +44,7 @@ function unitName(department: Department) {
   return hoUnits.find(unit => unit.id === department)?.name ?? department;
 }
 
-const emptyEntry = (): Entry => ({ yesNo: "", location: "", hours: "", remarks: "" });
+const emptyEntry = (): Entry => ({ yesNo: "", incidents: [{ location: "", hours: "" }], remarks: "" });
 
 export default function DepartmentPortal() {
   const [department, setDepartment] = useState<Department | null>(null);
@@ -76,7 +77,7 @@ export default function DepartmentPortal() {
       const items = sourceItems[department].flatMap(group => [...group.items]);
       setEntries(Object.fromEntries(items.map((name, index) => {
         const value = submission.values[`${prefix}-${String(index + 1).padStart(2, "0")}`];
-        return [name, value ? { yesNo: value.occurred, location: value.location, hours: value.actual, remarks: value.remarks } : emptyEntry()];
+        return [name, value ? { yesNo: value.occurred, incidents: value.incidents?.length ? value.incidents : [{ location: value.location ?? "", hours: value.actual ?? "" }], remarks: value.remarks } : emptyEntry()];
       })));
     } catch {
       setEntries({}); setHrResigned(""); setHrCurrent(""); setHrRemarks("");
@@ -94,14 +95,17 @@ export default function DepartmentPortal() {
     setEntries(old => ({ ...old, [name]: { ...(old[name] ?? emptyEntry()), [field]: value } }));
   }
 
+  function updateIncident(name: string, index: number, field: keyof Incident, value: string) {
+    setEntries(old => { const row = old[name] ?? emptyEntry(); return { ...old, [name]: { ...row, incidents: row.incidents.map((item, i) => i === index ? { ...item, [field]: value } : item) } }; });
+  }
+
   function save() {
     if (!hasTemplate(department)) { setMessage("A department KRI template has not been provided yet."); return; }
     const items = sourceItems[department].flatMap(group => [...group.items]);
     if (department !== "HR") {
       const missing = items.filter(name => {
         const row = entries[name] ?? emptyEntry();
-        const hours = Number(row.hours);
-        return !row.yesNo || row.hours.trim() === "" || !Number.isFinite(hours) || hours < 0;
+        return !row.yesNo || (row.yesNo === "Yes" && (!row.incidents.length || row.incidents.some(item => item.hours.trim() === "" || !Number.isFinite(Number(item.hours)) || Number(item.hours) < 0)));
       });
       if (missing.length) { setMessage("Enter Yes/No and a valid non-negative number of hours for every listed KRI."); return; }
     } else if (hrResigned === "" || hrCurrent === "" || Number(hrResigned) < 0 || !Number.isInteger(Number(hrResigned)) || Number(hrCurrent) <= 0 || !Number.isInteger(Number(hrCurrent))) {
@@ -131,7 +135,9 @@ export default function DepartmentPortal() {
         items.forEach((name, index) => {
           const entry = entries[name] ?? emptyEntry();
           values[`${prefix}-${String(index + 1).padStart(2, "0")}`] = {
-            actual: entry.hours, occurred: entry.yesNo, location: entry.location, remarks: entry.remarks
+            actual: entry.yesNo === "No" ? "0" : entry.incidents.reduce((sum, item) => sum + Number(item.hours || 0), 0).toString(),
+            occurred: entry.yesNo, location: entry.incidents.map(item => item.location).filter(Boolean).join("; "),
+            incidents: entry.incidents, remarks: entry.remarks
           };
         });
       }
@@ -161,7 +167,8 @@ export default function DepartmentPortal() {
     } else {
       for (const group of sourceItems[department]) for (const name of group.items) {
         const e = entries[name] ?? emptyEntry();
-        rows.push([department, period, name, e.yesNo, e.location, e.hours, "", "", "", e.remarks]);
+        if (e.yesNo === "No") rows.push([department, period, name, "No", "", "0", "", "", "", e.remarks]);
+        else e.incidents.forEach((incident, index) => rows.push([department, period, name, "Yes", incident.location, incident.hours, "", "", "", index === 0 ? e.remarks : ""]));
       }
     }
     const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
