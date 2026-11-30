@@ -20,7 +20,9 @@ export async function POST(request: NextRequest) {
     if (file.size > 10 * 1024 * 1024) return NextResponse.json({ detail: "File size must not exceed 10 MB." }, { status: 413 });
 
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(Buffer.from(await file.arrayBuffer()));
+    const fileBuffer = Buffer.from(await file.arrayBuffer());
+    // ExcelJS and the installed Node.js types expose incompatible Buffer generics.
+    await workbook.xlsx.load(fileBuffer as unknown as Buffer);
     const sheet = workbook.worksheets[0];
     if (!sheet) return NextResponse.json({ detail: "The workbook does not contain a worksheet." }, { status: 422 });
 
