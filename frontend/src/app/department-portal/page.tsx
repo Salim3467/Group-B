@@ -3,9 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 
 type Department = "IT" | "Digital Banking" | "HR" | "SME & MF Lending" | "Finance Department" | "Central Trade Operation" | "Risk Department";
-type Incident = { location: string; hours: string };
-type Entry = { yesNo: string; incidents: Incident[]; remarks: string };
-type WorkflowValue = { actual: string; occurred: string; location: string; remarks: string; incidents?: Incident[]; entries?: Entry[]; resignedStaff?: string; currentStaff?: string };
+type Entry = { yesNo: string; location: string; hours: string; remarks: string };
+type WorkflowValue = { actual: string; occurred: string; location: string; remarks: string; entries?: Entry[]; resignedStaff?: string; currentStaff?: string };
 type WorkflowSubmission = {
   id: string; department: string; period: string; frequency: string; dueDate: string;
   status: "REQUESTED" | "SUBMITTED" | "RETURNED" | "APPROVED"; requestedAt: string;
@@ -44,7 +43,7 @@ function unitName(department: Department) {
   return hoUnits.find(unit => unit.id === department)?.name ?? department;
 }
 
-const emptyEntry = (): Entry => ({ yesNo: "", incidents: [{ location: "", hours: "" }], remarks: "" });
+const emptyEntry = (): Entry => ({ yesNo: "", location: "", hours: "", remarks: "" });
 const emptyEntries = (): Entry[] => [emptyEntry()];
 
 export default function DepartmentPortal() {
@@ -78,7 +77,7 @@ export default function DepartmentPortal() {
       const items = sourceItems[department].flatMap(group => [...group.items]);
       setEntries(Object.fromEntries(items.map((name, index) => {
         const value = submission.values[`${prefix}-${String(index + 1).padStart(2, "0")}`];
-        return [name, value ? (value.entries?.length ? value.entries : [{ yesNo: value.occurred, incidents: value.incidents?.length ? value.incidents : [{ location: value.location ?? "", hours: value.actual ?? "" }], remarks: value.remarks }]) : emptyEntries()];
+        return [name, value ? (value.entries?.length ? value.entries : [{ yesNo: value.occurred, location: value.location ?? "", hours: value.actual ?? "", remarks: value.remarks }]) : emptyEntries()];
       })));
     } catch {
       setEntries({}); setHrResigned(""); setHrCurrent(""); setHrRemarks("");
@@ -96,17 +95,13 @@ export default function DepartmentPortal() {
     setEntries(old => { const groups = old[name] ?? emptyEntries(); return { ...old, [name]: groups.map((group, i) => i === groupIndex ? { ...group, [field]: value } : group) }; });
   }
 
-  function updateIncident(name: string, groupIndex: number, index: number, field: keyof Incident, value: string) {
-    setEntries(old => { const groups = old[name] ?? emptyEntries(); return { ...old, [name]: groups.map((group, i) => i === groupIndex ? { ...group, incidents: group.incidents.map((item, j) => j === index ? { ...item, [field]: value } : item) } : group) }; });
-  }
-
   function save() {
     if (!hasTemplate(department)) { setMessage("A department KRI template has not been provided yet."); return; }
     const items = sourceItems[department].flatMap(group => [...group.items]);
     if (department !== "HR") {
       const missing = items.filter(name => {
         const groups = entries[name] ?? emptyEntries();
-        return !groups.length || groups.some(row => !row.yesNo || (row.yesNo === "Yes" && (!row.incidents.length || row.incidents.some(item => item.hours.trim() === "" || !Number.isFinite(Number(item.hours)) || Number(item.hours) < 0))));
+        return !groups.length || groups.some(row => !row.yesNo || row.hours.trim() === "" || !Number.isFinite(Number(row.hours)) || Number(row.hours) < 0);
       });
       if (missing.length) { setMessage("Enter Yes/No and a valid non-negative number of hours for every listed KRI."); return; }
     } else if (hrResigned === "" || hrCurrent === "" || Number(hrResigned) < 0 || !Number.isInteger(Number(hrResigned)) || Number(hrCurrent) <= 0 || !Number.isInteger(Number(hrCurrent))) {
@@ -135,12 +130,12 @@ export default function DepartmentPortal() {
         const prefix = department === "IT" ? "IT" : "DG";
         items.forEach((name, index) => {
           const groups = entries[name] ?? emptyEntries();
-          const incidents = groups.flatMap(group => group.yesNo === "Yes" ? group.incidents : []);
           const anyYes = groups.some(group => group.yesNo === "Yes");
+          const totalHours = groups.reduce((sum, group) => sum + (group.yesNo === "Yes" ? Number(group.hours || 0) : 0), 0);
           values[`${prefix}-${String(index + 1).padStart(2, "0")}`] = {
-            actual: anyYes ? incidents.reduce((sum, item) => sum + Number(item.hours || 0), 0).toString() : "0",
-            occurred: anyYes ? "Yes" : "No", location: incidents.map(item => item.location).filter(Boolean).join("; "),
-            incidents, entries: groups, remarks: groups.map((group, i) => group.remarks ? `Entry ${i + 1}: ${group.remarks}` : "").filter(Boolean).join(" | ")
+            actual: totalHours.toString(), occurred: anyYes ? "Yes" : "No",
+            location: groups.map(group => group.location).filter(Boolean).join("; "),
+            entries: groups, remarks: groups.map((group, i) => group.remarks ? `Entry ${i + 1}: ${group.remarks}` : "").filter(Boolean).join(" | ")
           };
         });
       }
@@ -164,16 +159,13 @@ export default function DepartmentPortal() {
   function exportCsv() {
     if (!hasTemplate(department)) { setMessage("A department KRI template has not been provided yet."); return; }
     const quote = (v: unknown) => '"' + String(v ?? "").replaceAll('"', '""') + '"';
-    const rows: unknown[][] = [["Department", "Period", "KRI Title", "Entry", "Yes/No", "Location", "Hours", "Resigned Permanent Staff", "Current Number of Staff", "Calculated Turnover %", "Remarks"]];
+    const rows: unknown[][] = [["Department", "Period", "KRI Title", "Entry", "Yes/No", "Location", "Total Hours During the Month", "Resigned Permanent Staff", "Current Number of Staff", "Calculated Turnover %", "Remarks"]];
     if (department === "HR") {
       rows.push([department, period, "Employee Turnover", "", "", "", hrResigned, hrCurrent, hrRatio === null ? "" : hrRatio.toFixed(4), hrRemarks]);
     } else {
       for (const group of sourceItems[department]) for (const name of group.items) {
         const groups = entries[name] ?? emptyEntries();
-        groups.forEach((e, groupIndex) => {
-          if (e.yesNo === "No") rows.push([department, period, name, `Entry ${groupIndex + 1}`, "No", "", "0", "", "", "", e.remarks]);
-          else e.incidents.forEach((incident, index) => rows.push([department, period, name, `Entry ${groupIndex + 1}`, "Yes", incident.location, incident.hours, "", "", "", index === 0 ? e.remarks : ""]));
-        });
+        groups.forEach((e, groupIndex) => rows.push([department, period, name, `Entry ${groupIndex + 1}`, e.yesNo, department === "IT" ? e.location : "", e.hours, "", "", "", e.remarks]));
       }
     }
     const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
@@ -234,29 +226,20 @@ export default function DepartmentPortal() {
                 return <article key={name} style={{padding:"15px 0",borderBottom:"1px solid #edf1f3"}}>
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBottom:12}}>
                     <h3 style={{fontSize:13,margin:0}}>{name}</h3>
-                    <button type="button" onClick={()=>setEntries(old=>({...old,[name]:[...(old[name]??emptyEntries()),emptyEntry()]}))} style={primaryButton}>＋ Add complete entry</button>
+                    <button type="button" aria-label={`Add another ${name} entry`} title="Add another complete entry" onClick={()=>setEntries(old=>({...old,[name]:[...(old[name]??emptyEntries()),emptyEntry()]}))} style={{...primaryButton,minWidth:40,padding:"9px 13px",fontSize:18,lineHeight:1}}>＋</button>
                   </div>
                   {groups.map((row,groupIndex)=><div key={groupIndex} style={{border:"1px solid #dfe9e4",borderRadius:9,padding:13,marginBottom:12,background:"#fbfdfc"}}>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-                      <b style={{fontSize:12,color:"#176f6b"}}>Entry {groupIndex+1}</b>
-                      <button type="button" disabled={groups.length===1} onClick={()=>setEntries(old=>({...old,[name]:(old[name]??emptyEntries()).filter((_,i)=>i!==groupIndex)}))} style={secondaryButton}>Remove entry</button>
+                      <b style={{fontSize:12,color:"#176f6b"}}>{groups.length > 1 ? `Entry ${groupIndex+1}` : "KRI entry"}</b>
+                      <button type="button" disabled={groups.length===1} onClick={()=>setEntries(old=>({...old,[name]:(old[name]??emptyEntries()).filter((_,i)=>i!==groupIndex)}))} style={secondaryButton}>Remove</button>
                     </div>
                     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(175px,1fr))",gap:12}}>
                       <label style={labelStyle}>Yes/No <select value={row.yesNo} onChange={e=>updateEntry(name,groupIndex,"yesNo",e.target.value)} style={inputStyle}><option value="">Select</option><option>Yes</option><option>No</option></select></label>
-                      {row.yesNo === "Yes" && <div style={{gridColumn:"1 / -1",display:"grid",gap:10}}>
-                        <b style={{fontSize:11,color:"#506575"}}>Location and downtime details</b>
-                        {row.incidents.map((incident,index)=><div key={index} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(175px,1fr)) auto",gap:10,alignItems:"end",padding:10,background:"#f7faf9",borderRadius:8}}>
-                          <label style={labelStyle}>Location / affected service <input value={incident.location} onChange={e=>updateIncident(name,groupIndex,index,"location",e.target.value)} style={inputStyle}/></label>
-                          <label style={labelStyle}>Hours <input type="number" min="0" step="any" value={incident.hours} onChange={e=>updateIncident(name,groupIndex,index,"hours",e.target.value)} style={inputStyle}/></label>
-                          <button type="button" onClick={()=>setEntries(old=>({...old,[name]:(old[name]??emptyEntries()).map((g,i)=>i===groupIndex?{...g,incidents:g.incidents.filter((_,j)=>j!==index)}:g)}))} disabled={row.incidents.length===1} style={secondaryButton}>Remove</button>
-                        </div>)}
-                        <button type="button" onClick={()=>setEntries(old=>({...old,[name]:(old[name]??emptyEntries()).map((g,i)=>i===groupIndex?{...g,incidents:[...g.incidents,{location:"",hours:""}]}:g)}))} style={secondaryButton}>+ Add another location / downtime record</button>
-                        <span style={{fontSize:11,color:"#176f6b",fontWeight:700}}>Entry total hours: {row.incidents.reduce((sum,item)=>sum+Number(item.hours||0),0)}</span>
-                      </div>}
+                      {department === "IT" && <label style={labelStyle}>Location <input value={row.location} onChange={e=>updateEntry(name,groupIndex,"location",e.target.value)} style={inputStyle}/></label>}
+                      <label style={labelStyle}>Total Hours During the Month <input type="number" min="0" step="any" value={row.hours} onChange={e=>updateEntry(name,groupIndex,"hours",e.target.value)} style={inputStyle}/></label>
                       <label style={{gridColumn:"1 / -1",...labelStyle}}>Remarks <input value={row.remarks} onChange={e=>updateEntry(name,groupIndex,"remarks",e.target.value)} style={inputStyle}/></label>
                     </div>
                   </div>)}
-                  <span style={{fontSize:11,color:"#176f6b",fontWeight:700}}>Combined hours: {groups.filter(g=>g.yesNo==="Yes").reduce((sum,g)=>sum+g.incidents.reduce((n,item)=>n+Number(item.hours||0),0),0)}</span>
                 </article>;
               })}
             </section>
