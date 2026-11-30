@@ -26,7 +26,7 @@ const modules = [
   { n: "03", title: "Review & approval", desc: "Review submissions, return for correction and accept returns.", href: "/kri-workspace", tag: "Workflow" },
   { n: "04", title: "Reminders & escalation", desc: "Track reporting deadlines, reminders and overdue follow-up.", href: "/kri-workspace", tag: "Automation" },
   { n: "05", title: "Risk analytics", desc: "Monitor RAG status, exceptions and historical movements.", href: "/kri-report", tag: "Risk monitoring" },
-  { n: "06", title: "Reports & insights", desc: "Prepare consolidated reports and management commentary.", href: "/kri-report", tag: "Reporting" },
+  { n: "06", title: "Reports & insights", desc: "Prepare consolidated reports and management commentary.", href: "/kri-report", tag: "Reporting" },\n  { n: "07", title: "Finance & Planning upload", desc: "Upload monthly regulatory parameters in Excel for ORMD review.", href: "/finance-planning", tag: "Regulatory compliance" },
 ];
 
 export default function Home() {
