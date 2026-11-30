@@ -8,9 +8,10 @@ type Metric = {
   appetite: number; tolerance: number; direction: "HIGHER" | "LOWER";
   approved: boolean; source: string;
 };
+type Incident = { location: string; hours: string };
 type Value = {
   actual: string; occurred: string; location: string; remarks: string;
-  resignedStaff?: string; currentStaff?: string;
+  incidents?: Incident[]; resignedStaff?: string; currentStaff?: string;
 };
 type Submission = {
   id: string; department: string; period: string; frequency: string;
@@ -38,7 +39,7 @@ const initialMetrics: Metric[] = [
 const departments = ["Information Technology", "Digital Banking", "Human Resources", "SME & MF Lending", "Finance Department", "Central Trade Operation", "Risk Department"];
 const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-"); };
 const fmt = (value: string) => value ? new Date(value + "T00:00:00").toLocaleDateString("en-GB") : "—";
-const blankValue = (): Value => ({ actual: "", occurred: "", location: "", remarks: "" });
+const blankValue = (): Value => ({ actual: "", occurred: "", location: "", remarks: "", incidents: [{ location: "", hours: "" }] });
 
 function addWorkingDays(start: Date, days: number) {
   const date = new Date(start);
@@ -171,6 +172,24 @@ export default function KriWorkspace() {
     setSubmissions(old => old.map(s => {
       if (s.id !== submissionId) return s;
       return { ...s, values: { ...s.values, [metricId]: { ...(s.values[metricId] ?? blankValue()), [field]: value } } };
+    }));
+  }
+  function updateIncident(submissionId: string, metricId: string, index: number, field: keyof Incident, value: string) {
+    setSubmissions(old => old.map(s => {
+      if (s.id !== submissionId) return s;
+      const current = s.values[metricId] ?? blankValue();
+      const base = current.incidents?.length ? current.incidents : [{ location: current.location ?? "", hours: current.actual ?? "" }];
+      const incidents = base.map((item, i) => i === index ? { ...item, [field]: value } : item);
+      const actual = incidents.reduce((sum, item) => sum + Number(item.hours || 0), 0).toString();
+      return { ...s, values: { ...s.values, [metricId]: { ...current, incidents, actual, location: incidents.map(item => item.location).filter(Boolean).join("; ") } } };
+    }));
+  }
+  function setIncidents(submissionId: string, metricId: string, incidents: Incident[]) {
+    setSubmissions(old => old.map(s => {
+      if (s.id !== submissionId) return s;
+      const current = s.values[metricId] ?? blankValue();
+      const actual = incidents.reduce((sum, item) => sum + Number(item.hours || 0), 0).toString();
+      return { ...s, values: { ...s.values, [metricId]: { ...current, incidents, actual, location: incidents.map(item => item.location).filter(Boolean).join("; ") } } };
     }));
   }
   function submitDepartment(s: Submission) {
@@ -320,7 +339,7 @@ export default function KriWorkspace() {
           {tab === "Department entry" && selected && <>
             <section className="panel"><div className="panelHead"><div><small>DEPARTMENT PORTAL · {selected.period}</small><h3>{selected.department} KRI submission</h3></div><span className={`stateTag ${selected.status.toLowerCase()}`}>{selected.status}</span></div>
               <p className="mutedText">Enter the values from the department's existing template. All fields below are saved in this browser as you work.</p>
-              {metrics.filter(m=>m.department===selected.department).map(m=>{const v=selected.values[m.id]??blankValue();const locked=selected.status==="APPROVED"||selected.status==="SUBMITTED";return <div className="metricForm" key={m.id}><div className="metricFormHead"><b>{m.id} · {m.name}</b><span>{m.unit}</span></div><div className="formGrid">{m.id==="HR-01"?<><label>Resigned permanent staff<input type="number" min="0" step="1" disabled={locked} value={v.resignedStaff??""} onChange={e=>updateValue(selected.id,m.id,"resignedStaff",e.target.value)} /></label><label>Current number of staff<input type="number" min="1" step="1" disabled={locked} value={v.currentStaff??""} onChange={e=>updateValue(selected.id,m.id,"currentStaff",e.target.value)} /></label><label>Calculated turnover<input type="text" readOnly value={hrTurnover(v)===null?"":`${hrTurnover(v)!.toFixed(2)}%`} /></label></>:<><label>Actual value<input type="number" step="any" disabled={locked} value={v.actual} onChange={e=>updateValue(selected.id,m.id,"actual",e.target.value)} /></label><label>Downtime occurred?<select disabled={locked} value={v.occurred} onChange={e=>updateValue(selected.id,m.id,"occurred",e.target.value)}><option value="">Select</option><option>Yes</option><option>No</option></select></label><label>Location / affected service<input disabled={locked} value={v.location} onChange={e=>updateValue(selected.id,m.id,"location",e.target.value)} /></label></>}<label>Remarks / explanation<input disabled={locked} value={v.remarks} onChange={e=>updateValue(selected.id,m.id,"remarks",e.target.value)} /></label></div><p className="thresholdHint">{m.id==="HR-01" ? `Green < ${m.appetite}% · Amber ${m.appetite}% to ${m.tolerance}% · Red > ${m.tolerance}%` : `Green < ${m.appetite} ${m.unit} · Amber ${m.appetite} to < ${m.tolerance} ${m.unit} · Red ≥ ${m.tolerance} ${m.unit}`} · {m.approved?"Approved limit marked":"Illustrative limit – approval pending"}</p></div>})}
+              {metrics.filter(m=>m.department===selected.department).map(m=>{const v=selected.values[m.id]??blankValue();const locked=selected.status==="APPROVED"||selected.status==="SUBMITTED";return <div className="metricForm" key={m.id}><div className="metricFormHead"><b>{m.id} · {m.name}</b><span>{m.unit}</span></div><div className="formGrid">{m.id==="HR-01"?<><label>Resigned permanent staff<input type="number" min="0" step="1" disabled={locked} value={v.resignedStaff??""} onChange={e=>updateValue(selected.id,m.id,"resignedStaff",e.target.value)} /></label><label>Current number of staff<input type="number" min="1" step="1" disabled={locked} value={v.currentStaff??""} onChange={e=>updateValue(selected.id,m.id,"currentStaff",e.target.value)} /></label><label>Calculated turnover<input type="text" readOnly value={hrTurnover(v)===null?"":`${hrTurnover(v)!.toFixed(2)}%`} /></label></>:<><label>Downtime occurred?<select disabled={locked} value={v.occurred} onChange={e=>{updateValue(selected.id,m.id,"occurred",e.target.value);if(e.target.value==="No")setIncidents(selected.id,m.id,[]);else if(e.target.value==="Yes"&&!(v.incidents?.length))setIncidents(selected.id,m.id,[{location:"",hours:""}]);}}><option value="">Select</option><option>Yes</option><option>No</option></select></label>{v.occurred==="Yes" && <div style={{gridColumn:"1 / -1",display:"grid",gap:10}}>{(v.incidents?.length?v.incidents:[{location:v.location??"",hours:v.actual??""}]).map((incident,index)=><div key={index} className="formGrid"><label>Location / affected service<input disabled={locked} value={incident.location} onChange={e=>updateIncident(selected.id,m.id,index,"location",e.target.value)} /></label><label>Hours<input type="number" min="0" step="any" disabled={locked} value={incident.hours} onChange={e=>updateIncident(selected.id,m.id,index,"hours",e.target.value)} /></label><button type="button" className="secondaryBtn" disabled={locked||(v.incidents??[]).length<=1} onClick={()=>setIncidents(selected.id,m.id,(v.incidents??[]).filter((_,i)=>i!==index))}>Remove</button></div>)}<button type="button" className="secondaryBtn" disabled={locked} onClick={()=>setIncidents(selected.id,m.id,[...(v.incidents?.length?v.incidents:[{location:v.location??"",hours:v.actual??""}]),{location:"",hours:""}])}>+ Add another location / downtime record</button><b>Total downtime: {Number(v.actual||0)} {m.unit}</b></div>}</>}<label>Remarks / explanation<input disabled={locked} value={v.remarks} onChange={e=>updateValue(selected.id,m.id,"remarks",e.target.value)} /></label></div><p className="thresholdHint">{m.id==="HR-01" ? `Green < ${m.appetite}% · Amber ${m.appetite}% to ${m.tolerance}% · Red > ${m.tolerance}%` : `Green < ${m.appetite} ${m.unit} · Amber ${m.appetite} to < ${m.tolerance} ${m.unit} · Red ≥ ${m.tolerance} ${m.unit}`} · {m.approved?"Approved limit marked":"Illustrative limit – approval pending"}</p></div>})}
               <div className="actionRow"><button className="primaryBtn" onClick={()=>submitDepartment(selected)} disabled={selected.status==="APPROVED"||selected.status==="SUBMITTED"}>Submit to ORMD for review</button><button className="secondaryBtn" onClick={()=>{setSelectedId("");setTab("Collection");}}>Back to tracker</button></div>
             </section>
           </>}
