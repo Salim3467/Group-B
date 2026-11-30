@@ -21,9 +21,9 @@ export async function POST(request: NextRequest) {
 
     const workbook = new ExcelJS.Workbook();
     const fileBuffer = Buffer.from(await file.arrayBuffer());
-    // Match the exact input type declared by this installed ExcelJS version.
-    type ExcelJSInput = Parameters<typeof workbook.xlsx.load>[0];
-    await workbook.xlsx.load(fileBuffer as unknown as ExcelJSInput);
+    // ExcelJS runtime accepts Node buffers; its declaration conflicts with the
+    // Buffer type supplied by this project's Node.js typings.
+    await workbook.xlsx.load(fileBuffer as any);
     const sheet = workbook.worksheets[0];
     if (!sheet) return NextResponse.json({ detail: "The workbook does not contain a worksheet." }, { status: 422 });
 
