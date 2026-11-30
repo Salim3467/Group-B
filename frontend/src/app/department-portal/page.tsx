@@ -223,9 +223,17 @@ export default function DepartmentPortal() {
                   <h3 style={{fontSize:13,margin:"0 0 12px"}}>{name}</h3>
                   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(175px,1fr))",gap:12}}>
                     <label style={labelStyle}>Yes/No <select value={row.yesNo} onChange={e=>updateEntry(name,"yesNo",e.target.value)} style={inputStyle}><option value="">Select</option><option>Yes</option><option>No</option></select></label>
-                    {department === "IT" && <label style={labelStyle}>Location <input value={row.location} onChange={e=>updateEntry(name,"location",e.target.value)} style={inputStyle}/></label>}
-                    <label style={labelStyle}>Total Hours During the Month <input type="number" min="0" step="any" value={row.hours} onChange={e=>updateEntry(name,"hours",e.target.value)} style={inputStyle}/></label>
-                    <label style={labelStyle}>Remarks <input value={row.remarks} onChange={e=>updateEntry(name,"remarks",e.target.value)} style={inputStyle}/></label>
+                    {row.yesNo === "Yes" && <div style={{gridColumn:"1 / -1",display:"grid",gap:10}}>
+                      <b style={{fontSize:11,color:"#506575"}}>Location and downtime details</b>
+                      {row.incidents.map((incident,index)=><div key={index} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(175px,1fr)) auto",gap:10,alignItems:"end",padding:10,background:"#f7faf9",borderRadius:8}}>
+                        <label style={labelStyle}>Location / affected service <input value={incident.location} onChange={e=>updateIncident(name,index,"location",e.target.value)} style={inputStyle}/></label>
+                        <label style={labelStyle}>Hours <input type="number" min="0" step="any" value={incident.hours} onChange={e=>updateIncident(name,index,"hours",e.target.value)} style={inputStyle}/></label>
+                        <button type="button" onClick={()=>setEntries(old=>({...old,[name]:{...(old[name]??emptyEntry()),incidents:(old[name]??emptyEntry()).incidents.filter((_,i)=>i!==index)}}))} disabled={row.incidents.length===1} style={secondaryButton}>Remove</button>
+                      </div>)}
+                      <button type="button" onClick={()=>setEntries(old=>({...old,[name]:{...(old[name]??emptyEntry()),incidents:[...(old[name]??emptyEntry()).incidents,{location:"",hours:""}]}}))} style={secondaryButton}>+ Add another location / downtime record</button>
+                      <span style={{fontSize:11,color:"#176f6b",fontWeight:700}}>Total hours: {row.incidents.reduce((sum,item)=>sum+Number(item.hours||0),0)}</span>
+                    </div>}
+                    <label style={{gridColumn:"1 / -1",...labelStyle}}>Remarks <input value={row.remarks} onChange={e=>updateEntry(name,"remarks",e.target.value)} style={inputStyle}/></label>
                   </div>
                 </article>;
               })}
