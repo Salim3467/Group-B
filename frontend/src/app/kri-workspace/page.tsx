@@ -198,7 +198,9 @@ export default function KriWorkspace() {
       const value = s.values[m.id] ?? blankValue();
       if (m.id === "HR-01") return hrTurnover(value) !== null;
       const actual = Number(value.actual);
-      return value.actual.trim() !== "" && Number.isFinite(actual) && actual >= 0 && (value.occurred === "Yes" || value.occurred === "No");
+      const incidents = value.incidents ?? [];
+      const validIncidents = value.occurred === "No" || (incidents.length > 0 && incidents.every(item => item.hours.trim() !== "" && Number.isFinite(Number(item.hours)) && Number(item.hours) >= 0));
+      return value.actual.trim() !== "" && Number.isFinite(actual) && actual >= 0 && validIncidents && (value.occurred === "Yes" || value.occurred === "No");
     });
     if (!complete) { setMessage("Complete all KRI values for this department before submitting."); return; }
     setSubmissions(old => old.map(x => {
