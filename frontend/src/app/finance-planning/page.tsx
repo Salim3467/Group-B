@@ -48,7 +48,7 @@ export default function FinancePlanningUpload() {
             <label style={{display:"grid",gap:8,fontSize:13,fontWeight:700}}>Select Excel workbook (.xlsx)<input type="file" accept=".xlsx" onChange={e=>{setFile(e.target.files?.[0]??null);setResult(null);setMessage("");}} style={{padding:10,border:"1px dashed #94a3b8",borderRadius:8,background:"#f8fafc"}} /></label>
           </div>
           {file && <p style={{fontSize:13,color:"#475569"}}>Selected: <b>{file.name}</b> · {(file.size/1024).toFixed(1)} KB</p>}
-          <button onClick={validate} disabled={!file||busy} style={{marginTop:12,background:"#173f70",color:"#fff",border:0,borderRadius:8,padding:"12px 18px",fontWeight:700,cursor:"pointer",opacity:!file||busy?.55:1}}>{busy?"Validating workbook…":"Validate & preview workbook"}</button>
+          <button onClick={validate} disabled={!file||busy} style={{marginTop:12,background:"#173f70",color:"#fff",border:0,borderRadius:8,padding:"12px 18px",fontWeight:700,cursor:"pointer",opacity:(!file || busy) ? 0.55 : 1}}>{busy?"Validating workbook…":"Validate & preview workbook"}</button>
           {message && <p role="status" style={{marginBottom:0,color:"#334155",fontSize:14}}>{message}</p>}
         </section>
 
