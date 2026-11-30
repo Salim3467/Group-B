@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type UploadInspection = { file_name: string; data_rows: number; ready: boolean; missing_fields: string[]; detected_columns: { field: string; source_column: string }[] };
 
@@ -31,6 +31,17 @@ const modules = [
 ];
 
 export default function Home() {
+  const [greeting, setGreeting] = useState("Good Morning Team,");
+  useEffect(() => {
+    const updateGreeting = () => {
+      const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "2-digit", hourCycle: "h23", timeZone: "Asia/Kathmandu" }).format(new Date()));
+      setGreeting(hour < 12 ? "Good Morning Team," : hour < 17 ? "Good Afternoon Team," : "Good Evening Team,");
+    };
+    updateGreeting();
+    const timer = window.setInterval(updateGreeting, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -129,7 +140,7 @@ export default function Home() {
       <section className="mainPanel">
         <header className="dashTop"><div><span className="crumb">KRI MANAGEMENT / OVERVIEW</span><h1>Key Risk Indicator</h1><p>Consolidated view of Head Office Key Risk Indicators</p></div><div className="topActions"><button className="topUploadButton" onClick={() => uploadInputRef.current?.click()}>↑ &nbsp; Upload KRI File</button><input ref={uploadInputRef} id="kri-dashboard-file" type="file" accept=".csv,.xlsx" hidden onChange={e => { setUploadFile(e.target.files?.[0] ?? null); setInspection(null); setUploadMessage(""); }} /><span className="periodChip">◷ &nbsp; Reporting period: Nov 2026</span><span className="prototypeChip">SAMPLE DATA</span></div></header>
 
-        <div className="welcomeStrip"><div><span className="stripEyebrow">MONTHLY OPERATIONAL RISK REVIEW</span><h2>Good Morning Team,</h2><p>Monitor submissions, identify exceptions and follow up with departments from one workspace.</p></div><a className="primaryAction" href="/kri-workspace">Open KRI workspace&nbsp; →</a></div>
+        <div className="welcomeStrip"><div><span className="stripEyebrow">MONTHLY OPERATIONAL RISK REVIEW</span><h2>{greeting}</h2><p>Monitor submissions, identify exceptions and follow up with departments from one workspace.</p></div><a className="primaryAction" href="/kri-workspace">Open KRI workspace&nbsp; →</a></div>
 
         <section className="dashboardUpload">
           <div className="dashboardUploadIntro">
