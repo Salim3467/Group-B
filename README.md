@@ -27,7 +27,14 @@ Open [http://localhost:3000](http://localhost:3000). Select **Open KRI workspace
 8. Open **Reports** to view the approved KRI position, export approved results to CSV and generate the analytical PDF.
 9. Open **Activity log** to show the request, reminder, submission, review and report events.
 
-Suggested synthetic values for a demo:
+## Agreed communication ownership
+
+All initial collection requests, reminders, overdue escalations and follow-up communications are owned centrally by **ORMD Admin**. HO departments submit their KRI returns and respond to clarification requests. Finance & Planning uploads the regulatory-parameter Excel workbook and responds to clarification requests. Department users do not own reminder or escalation workflows.
+
+The agreed role model, Submission Management dashboard requirements, communication audit fields and end-to-end process are documented in [Process-Flow.md](Process-Flow.md) and the [ORMD Admin Submission Management specification](docs/ORMD_ADMIN_SUBMISSION_MANAGEMENT.md).
+
+## Suggested synthetic values for a demo
+
 - IT downtime hours: 1.5, 3.5, 6, 1, 4.
 - Digital Banking downtime hours: 0.5, 2.5, 5.5, 1.2, 3.
 - HR employee turnover: 8.5%, 11%, or 13% (one value per quarterly submission).
