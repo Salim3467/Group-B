@@ -128,6 +128,7 @@ export default function Home() {
         <div className="navCaption">WORKSPACE</div>
         <a className="navItem active" href="/">▦ <span>Overview</span></a>
         <a className="navItem" href="/kri-workspace">▤ <span>Monthly collection</span></a>
+        <a className="navItem" href="/ormd-communications">✉ <span>Email & follow-up</span></a>
         <a className="navItem" href="/department-portal">＋ <span>HO Units</span></a>
         <a className="navItem" href="/kri-report">▧ <span>Report generator</span></a>
         <div className="navCaption">MANAGEMENT</div>
