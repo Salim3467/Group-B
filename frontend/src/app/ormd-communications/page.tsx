@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { DEPARTMENT_EMAIL_ROUTING, isValidOrmdSender } from "@/lib/email-routing";
 
 type ActionType = "Initial request" | "Reminder" | "Overdue escalation" | "Follow-up";
@@ -112,7 +112,7 @@ export default function OrmdCommunicationsPage() {
   );
 }
 
-const inputStyle: React.CSSProperties = { width: "100%", border: "1px solid #cbd5e1", borderRadius: 8, padding: "11px 12px", fontSize: 13, background: "white", color: "#172033" };
+const inputStyle: CSSProperties = { width: "100%", border: "1px solid #cbd5e1", borderRadius: 8, padding: "11px 12px", fontSize: 13, background: "white", color: "#172033" };
 const buttonStyle: React.CSSProperties = { background: "#174a8b", color: "white", border: 0, borderRadius: 8, padding: "11px 16px", cursor: "pointer", fontWeight: 700 };
 const secondaryButtonStyle: React.CSSProperties = { background: "#edf2f8", color: "#24456d", border: "1px solid #d5dfec", borderRadius: 8, padding: "11px 16px", cursor: "pointer", fontWeight: 700 };
 const thStyle: React.CSSProperties = { textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#475569" };
