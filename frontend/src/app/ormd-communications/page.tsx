@@ -113,7 +113,7 @@ export default function OrmdCommunicationsPage() {
 }
 
 const inputStyle: CSSProperties = { width: "100%", border: "1px solid #cbd5e1", borderRadius: 8, padding: "11px 12px", fontSize: 13, background: "white", color: "#172033" };
-const buttonStyle: React.CSSProperties = { background: "#174a8b", color: "white", border: 0, borderRadius: 8, padding: "11px 16px", cursor: "pointer", fontWeight: 700 };
-const secondaryButtonStyle: React.CSSProperties = { background: "#edf2f8", color: "#24456d", border: "1px solid #d5dfec", borderRadius: 8, padding: "11px 16px", cursor: "pointer", fontWeight: 700 };
-const thStyle: React.CSSProperties = { textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#475569" };
-const tdStyle: React.CSSProperties = { padding: 10, borderBottom: "1px solid #edf2f7", verticalAlign: "top" };
+const buttonStyle: CSSProperties = { background: "#174a8b", color: "white", border: 0, borderRadius: 8, padding: "11px 16px", cursor: "pointer", fontWeight: 700 };
+const secondaryButtonStyle: CSSProperties = { background: "#edf2f8", color: "#24456d", border: "1px solid #d5dfec", borderRadius: 8, padding: "11px 16px", cursor: "pointer", fontWeight: 700 };
+const thStyle: CSSProperties = { textAlign: "left", padding: 10, borderBottom: "1px solid #e2e8f0", color: "#475569" };
+const tdStyle: CSSProperties = { padding: 10, borderBottom: "1px solid #edf2f7", verticalAlign: "top" };
