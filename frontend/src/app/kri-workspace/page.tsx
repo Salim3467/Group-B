@@ -5,7 +5,7 @@ import "./workspace.css";
 
 type Metric = {
   id: string; department: string; name: string; unit: string;
-  appetite: number; tolerance: number; direction: "HIGHER" | "LOWER";
+  appetite: number | null; tolerance: number | null; direction: "HIGHER" | "LOWER";
   approved: boolean; source: string;
 };
 type Incident = { location: string; hours: string };
@@ -25,15 +25,15 @@ type Log = { id: string; at: string; department: string; action: string; detail:
 const initialMetrics: Metric[] = [
   ...["Core Banking System", "SWIFT", "Email", "Overall Data Centre", "ATM"].map((name, i) => ({
     id: `IT-${String(i + 1).padStart(2, "0")}`, department: "Information Technology",
-    name: name + " downtime", unit: "Hours", appetite: 5, tolerance: 7,
+    name: name + " downtime", unit: "Hours", appetite: null, tolerance: null,
     direction: "HIGHER" as const, approved: false, source: "Illustrative demo limits – approval pending"
   })),
   ...["Mobile Banking", "Internet Banking", "e@nabil", "corporatePAY", "ATM"].map((name, i) => ({
     id: `DG-${String(i + 1).padStart(2, "0")}`, department: "Digital Banking",
-    name: name + " downtime", unit: "Hours", appetite: 5, tolerance: 7,
+    name: name + " downtime", unit: "Hours", appetite: null, tolerance: null,
     direction: "HIGHER" as const, approved: false, source: "Illustrative demo limits – approval pending"
   })),
-  { id: "HR-01", department: "Human Resources", name: "Employee turnover", unit: "%", appetite: 10, tolerance: 12, direction: "HIGHER" as const, approved: false, source: "Source template classification – confirmation pending" }
+  { id: "HR-01", department: "Human Resources", name: "Employee turnover", unit: "%", appetite: null, tolerance: null, direction: "HIGHER" as const, approved: false, source: "Source template classification – confirmation pending" }
 ];
 
 const departments = ["Information Technology", "Digital Banking", "Human Resources", "SME & MF Lending", "Finance Department", "Central Trade Operation", "Risk Department"];
@@ -52,6 +52,7 @@ function addWorkingDays(start: Date, days: number) {
 }
 function statusFor(metric: Metric, raw: string) {
   if (raw.trim() === "" || !Number.isFinite(Number(raw))) return "NOT REPORTED";
+  if (metric.appetite === null || metric.tolerance === null) return "THRESHOLD GAP";
   const n = Number(raw);
   if (metric.id === "HR-01") return n < metric.appetite ? "GREEN" : n <= metric.tolerance ? "AMBER" : "RED";
   if (metric.direction === "HIGHER") return n < metric.appetite ? "GREEN" : n < metric.tolerance ? "AMBER" : "RED";
@@ -86,13 +87,11 @@ export default function KriWorkspace() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("kri-central-demo-v2");
-      if (saved) {
-        const data = JSON.parse(saved);
-        if (Array.isArray(data.metrics)) setMetrics(data.metrics);
-        if (Array.isArray(data.submissions)) setSubmissions(data.submissions);
-        if (Array.isArray(data.logs)) setLogs(data.logs);
-      }
+      // Clear prior illustrative browser data and unapproved demo thresholds.
+      localStorage.removeItem("kri-central-demo-v2");
+      setMetrics(initialMetrics);
+      setSubmissions([]);
+      setLogs([]);
     } catch { /* use demo starter data */ }
     setLoaded(true);
   }, []);
@@ -227,7 +226,7 @@ export default function KriWorkspace() {
     logAction(s.department, "Approved submission reopened", `ORMD reopened the ${s.period} submission for correction.`);
     setMessage(`${s.department} submission reopened for correction.`);
   }
-  function updateMetric(id: string, field: keyof Metric, value: string | number | boolean) {
+  function updateMetric(id: string, field: keyof Metric, value: string | number | boolean | null) {
     setMetrics(old => old.map(m => m.id === id ? ({ ...m, [field]: value, source: field === "approved" && value === true ? "Marked approved in demo workspace" : m.source } as Metric) : m));
   }
   async function generatePdf() {
@@ -272,12 +271,12 @@ export default function KriWorkspace() {
         {["Overview","Departments","Collection","Review queue","KRI inventory","Reports","Activity log"].map(t =>
           <button key={t} className={tab===t?"navButton active":"navButton"} onClick={()=>{setTab(t);setSelectedId("");}}>{({Overview:"▦",Departments:"▣",Collection:"▤","Review queue":"✓","KRI inventory":"◫",Reports:"▧","Activity log":"⌁"} as Record<string,string>)[t]} <span>{t}</span></button>
         )}
-        <div className="sidebarBottom"><b>ORMD DEMO</b><small>Local prototype · Synthetic data</small><button onClick={resetDemo}>Reset demo data</button></div>
+        <div className="sidebarBottom"><b>ORMD DEMO</b><small>Local prototype · No sample values</small><button onClick={resetDemo}>Reset demo data</button></div>
       </aside>
       <section className="kriMain">
         <header className="kriTop"><div><small>GROUP-B / KRI MANAGEMENT SYSTEM</small><h1>{tab === "Overview" ? "Operational risk dashboard" : tab}</h1></div><div className="topRight"><span className="demoBadge">DEMONSTRATION MODE</span><span className="periodBadge">Reporting period: {period}</span></div></header>
         <div className="kriContent">
-          <div className="notice"><b>Prototype notice:</b> Data is stored in this browser only. Request emails and reminders are simulated. Threshold values are illustrative until formally approved. Do not enter confidential or live bank data.</div>
+          <div className="notice"><b>Prototype notice:</b> Data is stored in this browser only. Request emails and reminders are simulated. Thresholds are blank pending approved values. Do not enter confidential or live bank data.</div>
           {message && <div className="toast">{message}<button onClick={()=>setMessage("")}>×</button></div>}
 
           {tab === "Overview" && <>
@@ -349,15 +348,15 @@ export default function KriWorkspace() {
 
           {tab === "Review queue" && <>
             <section className="panel"><div className="panelHead"><div><small>STEP 03 · ORMD REVIEW</small><h3>Review submitted department returns</h3></div><span className="countBadge">{reviewQueue.length} awaiting review</span></div>
-              {reviewQueue.length===0?<p className="emptyText">No submissions are waiting for review. Submit a department return from the Collection workspace.</p>:reviewQueue.map(s=><article className="reviewCard" key={s.id}><div className="panelHead"><div><b>{s.department}</b><small>{s.period} · Submitted {fmt(s.submittedAt)}</small></div><span className="stateTag submitted">SUBMITTED</span></div><div className="tableScroll"><table><thead><tr><th>KRI</th><th>Actual</th><th>Appetite</th><th>Tolerance</th><th>Status</th><th>Threshold basis</th></tr></thead><tbody>{metrics.filter(m=>m.department===s.department).map(m=>{const v=s.values[m.id]??blankValue();return <tr key={m.id}><td>{m.name}</td><td>{v.actual} {m.unit}{m.id==="HR-01"&&v.resignedStaff?` (${v.resignedStaff} resigned / ${v.currentStaff} staff)`:""}</td><td>{m.appetite}</td><td>{m.tolerance}</td><td><span className={`ragTag ${statusFor(m,v.actual).toLowerCase()}`}>{statusFor(m,v.actual)}</span></td><td>{m.approved?"Marked approved":"Illustrative / pending approval"}</td></tr>})}</tbody></table></div><label className="reviewNote">ORMD review comments<textarea value={selectedId===s.id?reviewNote:""} onFocus={()=>setSelectedId(s.id)} onChange={e=>setReviewNote(e.target.value)} placeholder="Record review comments or required correction…" /></label><div className="actionRow"><button className="primaryBtn" onClick={()=>review(s,"APPROVED")}>Approve submission</button><button className="secondaryBtn" onClick={()=>review(s,"RETURNED")}>Return for correction</button></div></article>)}
+              {reviewQueue.length===0?<p className="emptyText">No submissions are waiting for review. Submit a department return from the Collection workspace.</p>:reviewQueue.map(s=><article className="reviewCard" key={s.id}><div className="panelHead"><div><b>{s.department}</b><small>{s.period} · Submitted {fmt(s.submittedAt)}</small></div><span className="stateTag submitted">SUBMITTED</span></div><div className="tableScroll"><table><thead><tr><th>KRI</th><th>Actual</th><th>Appetite</th><th>Tolerance</th><th>Status</th><th>Threshold basis</th></tr></thead><tbody>{metrics.filter(m=>m.department===s.department).map(m=>{const v=s.values[m.id]??blankValue();return <tr key={m.id}><td>{m.name}</td><td>{v.actual} {m.unit}{m.id==="HR-01"&&v.resignedStaff?` (${v.resignedStaff} resigned / ${v.currentStaff} staff)`:""}</td><td>{m.appetite ?? "Not configured"}</td><td>{m.tolerance ?? "Not configured"}</td><td><span className={`ragTag ${statusFor(m,v.actual).toLowerCase()}`}>{statusFor(m,v.actual)}</span></td><td>{m.approved?"Marked approved":"Illustrative / pending approval"}</td></tr>})}</tbody></table></div><label className="reviewNote">ORMD review comments<textarea value={selectedId===s.id?reviewNote:""} onFocus={()=>setSelectedId(s.id)} onChange={e=>setReviewNote(e.target.value)} placeholder="Record review comments or required correction…" /></label><div className="actionRow"><button className="primaryBtn" onClick={()=>review(s,"APPROVED")}>Approve submission</button><button className="secondaryBtn" onClick={()=>review(s,"RETURNED")}>Return for correction</button></div></article>)}
             </section>
             <section className="panel"><div className="panelHead"><div><small>APPROVED SUBMISSIONS</small><h3>Reopen a submission for correction</h3></div><span className="countBadge">{approvedSubmissions.length} approved</span></div>
               {approvedSubmissions.length===0?<p className="emptyText">Approved submissions will appear here. ORMD can reopen one if a correction is needed.</p>:approvedSubmissions.map(s=><article className="trackerRow" key={s.id}><div><b>{s.department}</b><small>{s.period} · Approved {fmt(s.reviewedAt)}</small></div><button className="smallBtn" onClick={()=>reopenSubmission(s)}>Reopen for correction</button></article>)}
             </section>
           </>}
 
-          {tab === "KRI inventory" && <section className="panel"><div className="panelHead"><div><small>MASTER DATA · KRI REGISTER</small><h3>Department KRI inventory and thresholds</h3></div><span className="countBadge">{metrics.length} indicators</span></div><p className="mutedText">Inventory items are based on the supplied IT, Digital Banking and HR templates. The limits below are demonstration values, not approved bank thresholds. Edit them only after confirmation from the approved KRI methodology.</p>
-            <div className="tableScroll"><table><thead><tr><th>Code / Department</th><th>KRI</th><th>Appetite</th><th>Tolerance</th><th>Risk direction</th><th>Approval status</th></tr></thead><tbody>{metrics.map(m=><tr key={m.id}><td><b>{m.id}</b><small>{m.department}</small></td><td>{m.name}<small>{m.unit}</small></td><td><input className="tableInput" type="number" value={m.appetite} onChange={e=>updateMetric(m.id,"appetite",Number(e.target.value))}/></td><td><input className="tableInput" type="number" value={m.tolerance} onChange={e=>updateMetric(m.id,"tolerance",Number(e.target.value))}/></td><td><select className="tableSelect" value={m.direction} onChange={e=>updateMetric(m.id,"direction",e.target.value)}><option value="HIGHER">Higher = more risk</option><option value="LOWER">Lower = more risk</option></select></td><td><label className="approveCheck"><input type="checkbox" checked={m.approved} onChange={e=>updateMetric(m.id,"approved",e.target.checked)}/> Confirmed</label><small>{m.source}</small></td></tr>)}</tbody></table></div>
+          {tab === "KRI inventory" && <section className="panel"><div className="panelHead"><div><small>MASTER DATA · KRI REGISTER</small><h3>Department KRI inventory and thresholds</h3></div><span className="countBadge">{metrics.length} indicators</span></div><p className="mutedText">Inventory items are based on the supplied IT, Digital Banking and HR templates. Appetite and tolerance are intentionally blank until approved values are supplied and confirmed.</p>
+            <div className="tableScroll"><table><thead><tr><th>Code / Department</th><th>KRI</th><th>Appetite</th><th>Tolerance</th><th>Risk direction</th><th>Approval status</th></tr></thead><tbody>{metrics.map(m=><tr key={m.id}><td><b>{m.id}</b><small>{m.department}</small></td><td>{m.name}<small>{m.unit}</small></td><td><input className="tableInput" type="number" value={m.appetite ?? ""} onChange={e=>updateMetric(m.id,"appetite",e.target.value === "" ? null : Number(e.target.value))}/></td><td><input className="tableInput" type="number" value={m.tolerance ?? ""} onChange={e=>updateMetric(m.id,"tolerance",e.target.value === "" ? null : Number(e.target.value))}/></td><td><select className="tableSelect" value={m.direction} onChange={e=>updateMetric(m.id,"direction",e.target.value)}><option value="HIGHER">Higher = more risk</option><option value="LOWER">Lower = more risk</option></select></td><td><label className="approveCheck"><input type="checkbox" checked={m.approved} onChange={e=>updateMetric(m.id,"approved",e.target.checked)}/> Confirmed</label><small>{m.source}</small></td></tr>)}</tbody></table></div>
             <div className="processRule warningRule"><b>Governance control:</b> marking a threshold as confirmed is a user action in this demo only. It does not constitute formal approval by the bank.</div>
           </section>}
 
