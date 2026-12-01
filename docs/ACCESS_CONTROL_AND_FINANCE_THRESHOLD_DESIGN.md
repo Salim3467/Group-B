@@ -37,7 +37,7 @@ The Bank must confirm each parameter's direction, regulatory boundary, tolerance
 
 ## Data reset
 
-The new ORMD dashboard starts with zero activity and no sample KRI results. Existing KRI inventory and local-browser demo state are separate from the new landing page; clear the browser key `kri-central-demo-v2` before a clean demonstration. Do not use old illustrative values as approved thresholds.
+The new ORMD dashboard starts with zero activity and no sample KRI results. On the KRI workspace's next load, the old `kri-central-demo-v2` browser state is cleared and the starter KRI inventory is reloaded with blank appetite and tolerance thresholds. Do not use old illustrative values as approved thresholds.
 
 ## Prototype limitations
 
