@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   const match = getDemoCredentials().find(item => item.username && item.password && safeEqual(username, item.username) && safeEqual(password, item.password));
   if (!match) return NextResponse.json({ error: "Username or password is incorrect." }, { status: 401 });
   const token = createSessionToken({ username: match.username!, role: match.role, department: match.department });
-  const redirectTo = match.role === "admin" ? "/admin" : match.role === "Finance & Planning" ? "/finance-planning" : "/department-portal";
+  const redirectTo = match.role === "admin" ? "/dashboard" : match.role === "Finance & Planning" ? "/finance-planning" : "/department-portal";
   const response = NextResponse.json({ ok: true, redirectTo });
   response.cookies.set(SESSION_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: SESSION_SECONDS });
   return response;
