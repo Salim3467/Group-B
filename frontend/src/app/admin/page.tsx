@@ -1,43 +1,72 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
+
+type Submission = {
+  id:string;department:string;submittedBy:string;period:string;submissionType:string;notes?:string;
+  rows?:{indicator:string;actual:string;threshold:string;unit:string;remarks:string}[];
+  uploadName?:string;uploadRows?:string[][];summary?:Record<string,unknown>;
+  status:string;submittedAt:string;
+};
+const cell:React.CSSProperties={padding:"10px 9px",borderBottom:"1px solid #edf1f3",textAlign:"left",verticalAlign:"top"};
 export default function OrmdAdminDashboard() {
-  const metrics = [
-    {label:"Submissions received",value:"0",note:"No reporting data loaded"},
-    {label:"Pending ORMD review",value:"0",note:"Awaiting validation"},
-    {label:"Overdue follow-ups",value:"0",note:"No open overdue items"},
-    {label:"Risk / regulatory breaches",value:"0",note:"No actuals assessed"},
-  ];
+  const [submissions,setSubmissions]=useState<Submission[]>([]);
+  const [selected,setSelected]=useState<Submission|null>(null);
+  const [error,setError]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [filter,setFilter]=useState("All departments");
+  async function refresh(){
+    setLoading(true);setError("");
+    try{const response=await fetch("/api/submissions",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load submissions.");setSubmissions(data.submissions||[]);}
+    catch(e){setError(e instanceof Error?e.message:"Unable to load central submissions.");}
+    finally{setLoading(false);}
+  }
+  useEffect(()=>{void refresh();},[]);
+  const departments=useMemo(()=>["All departments",...Array.from(new Set(submissions.map(item=>item.department))).sort()], [submissions]);
+  const visible=filter==="All departments"?submissions:submissions.filter(item=>item.department===filter);
+  const finance= submissions.filter(item=>item.submissionType.includes("FINANCE"));
+  const regulatoryBreaches=finance.reduce((sum,item)=>sum+Number((item.summary as any)?.regulatory_breaches||0),0);
+  const toleranceBreaches=finance.reduce((sum,item)=>sum+Number((item.summary as any)?.tolerance_breaches||0),0);
   const actions = [
-    ["00","Email requests & follow-up","Issue KRI requests, reminders, overdue escalation and record ORMD follow-up.","/ormd-communications"],
-    ["01","Collection management","Issue monthly requests and track department submissions.","/kri-workspace"],
-    ["02","Review & follow-up","Review returns, raise clarifications and track corrective responses.","/kri-workspace"],
+    ["01","Email requests & follow-up","Issue KRI requests, reminders, overdue escalation and record ORMD follow-up.","/ormd-communications"],
+    ["02","Collection management","Issue reporting requests and track submission cycles.","/kri-workspace"],
     ["03","KRI inventory & thresholds","Maintain approved appetite, tolerance and escalation limits.","/kri-workspace"],
-    ["04","Finance & Planning","Review regulatory parameter uploads and assess tolerance / regulatory breaches.","/finance-planning"],
-    ["05","Risk reports","Generate consolidated operational risk analysis and PDF reports.","/kri-report"],
+    ["04","Risk reports","Generate consolidated operational risk analysis and PDF reports.","/kri-report"],
   ];
   return <main style={{minHeight:"100vh",background:"#f4f7f8",color:"#183548",fontFamily:"Arial,sans-serif",padding:26}}>
-    <div style={{maxWidth:1200,margin:"0 auto"}}>
-      <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,flexWrap:"wrap",marginBottom:24}}>
-        <div><a href="/" style={{fontSize:11,fontWeight:800,letterSpacing:1,color:"#168078",textDecoration:"none"}}>NABIL BANK · ORMD</a><h1 style={{fontSize:27,margin:"8px 0 4px"}}>Operational Risk Dashboard</h1><p style={{margin:0,color:"#6b7e88",fontSize:13}}>Admin overview · Consolidated KRI and regulatory monitoring</p></div>
-        <div style={{display:"flex",alignItems:"center",gap:10}}><div style={{background:"#eaf3f1",color:"#176f68",borderRadius:20,padding:"9px 13px",fontSize:11,fontWeight:800}}>ORMD ADMIN WORKSPACE · DEMO</div><button onClick={async()=>{await fetch("/api/auth/logout",{method:"POST"});window.location.assign("/");}} style={{border:"1px solid #d6e1e5",background:"#fff",borderRadius:8,padding:"9px 12px",cursor:"pointer",fontWeight:700,color:"#345"}}>Logout</button></div>
+    <div style={{maxWidth:1250,margin:"0 auto"}}>
+      <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,flexWrap:"wrap",marginBottom:22}}>
+        <div><a href="/" style={{fontSize:11,fontWeight:800,letterSpacing:1,color:"#168078",textDecoration:"none"}}>NABIL BANK · ORMD</a><h1 style={{fontSize:27,margin:"8px 0 4px"}}>Operational Risk Dashboard</h1><p style={{margin:0,color:"#6b7e88",fontSize:13}}>Consolidated departmental KRI and regulatory submissions</p></div>
+        <div style={{display:"flex",alignItems:"center",gap:10}}><div style={{background:"#eaf3f1",color:"#176f68",borderRadius:20,padding:"9px 13px",fontSize:11,fontWeight:800}}>ORMD ADMIN WORKSPACE</div><button onClick={async()=>{await fetch("/api/auth/logout",{method:"POST"});window.location.assign("/");}} style={{border:"1px solid #d6e1e5",background:"#fff",borderRadius:8,padding:"9px 12px",cursor:"pointer",fontWeight:700,color:"#345"}}>Logout</button></div>
       </header>
       <section style={{background:"#fff",border:"1px solid #e0e8eb",borderRadius:12,padding:18,marginBottom:18}}>
-        <div style={{fontSize:11,fontWeight:800,letterSpacing:1,color:"#168078"}}>CURRENT REPORTING POSITION</div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginTop:14}}>
-          {metrics.map(m=><article key={m.label} style={{padding:15,border:"1px solid #e6edef",borderRadius:9}}><div style={{fontSize:11,color:"#6b7e88",fontWeight:700}}>{m.label}</div><div style={{fontSize:30,fontWeight:800,margin:"8px 0 3px"}}>{m.value}</div><div style={{fontSize:11,color:"#89969d"}}>{m.note}</div></article>)}
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><b style={{fontSize:11,letterSpacing:1,color:"#168078"}}>LIVE SUBMISSION POSITION</b><button onClick={()=>void refresh()} style={{border:"1px solid #d5e0e6",background:"#fff",borderRadius:7,padding:"8px 12px",fontSize:11,fontWeight:700,cursor:"pointer"}}>Refresh submissions</button></div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:12,marginTop:14}}>
+          {[
+            ["Submissions received",submissions.length],
+            ["Departments reporting",new Set(submissions.map(x=>x.department)).size],
+            ["Finance regulatory breaches",regulatoryBreaches],
+            ["Internal tolerance breaches",toleranceBreaches],
+          ].map(([label,value])=><article key={String(label)} style={{padding:15,border:"1px solid #e6edef",borderRadius:9}}><div style={{fontSize:11,color:"#6b7e88",fontWeight:700}}>{label}</div><div style={{fontSize:30,fontWeight:800,margin:"8px 0 3px"}}>{value}</div></article>)}
         </div>
-        <p style={{fontSize:11,color:"#8b989e",margin:"14px 0 0"}}>Figures are intentionally zeroed. No synthetic submissions, KRI actuals, status counts or unapproved thresholds are preloaded.</p>
+        {error&&<p role="alert" style={{background:"#fff1f0",color:"#9b3029",padding:12,borderRadius:8,fontSize:12,lineHeight:1.6}}>{error}<br/>Configure UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in Vercel to enable shared central storage.</p>}
+        {loading&&<p style={{fontSize:12,color:"#71818a"}}>Loading submissions…</p>}
       </section>
-      <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))",gap:13}}>
-        {actions.map(([n,title,desc,href])=><a key={n} href={href} style={{display:"block",textDecoration:"none",color:"inherit",background:"#fff",border:"1px solid #e0e8eb",borderRadius:11,padding:18}}>
-          <div style={{fontSize:11,fontWeight:800,color:"#168078"}}>{n}</div><h2 style={{fontSize:16,margin:"9px 0 6px"}}>{title}</h2><p style={{fontSize:12,lineHeight:1.6,color:"#6b7e88",margin:0}}>{desc}</p><div style={{fontSize:12,fontWeight:800,color:"#176f68",marginTop:15}}>Open module →</div>
-        </a>)}
+      <section style={{background:"#fff",border:"1px solid #e0e8eb",borderRadius:12,padding:18,marginBottom:18}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:12}}><h2 style={{fontSize:17,margin:0}}>Departmental submissions</h2><select value={filter} onChange={e=>setFilter(e.target.value)} style={{padding:9,border:"1px solid #d5e0e6",borderRadius:7,fontSize:12}}>{departments.map(d=><option key={d}>{d}</option>)}</select></div>
+        {visible.length===0?<p style={{fontSize:12,color:"#71818a"}}>No submissions have been received yet.</p>:<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:800}}><thead><tr>{["Department","Reporting period","Submission type","Uploaded file","Submitted by","Status","Submitted at","Details"].map(h=><th key={h} style={{...cell,background:"#f3f6f8",fontWeight:800,whiteSpace:"nowrap"}}>{h}</th>)}</tr></thead><tbody>{visible.map(item=><tr key={item.id}><td style={cell}><b>{item.department}</b></td><td style={cell}>{item.period}</td><td style={cell}>{item.submissionType}</td><td style={cell}>{item.uploadName||"—"}</td><td style={cell}>{item.submittedBy}</td><td style={cell}><b style={{color:"#176f68"}}>{item.status}</b></td><td style={cell}>{new Date(item.submittedAt).toLocaleString()}</td><td style={cell}><button onClick={()=>setSelected(item)} style={{border:0,background:"#eaf3f1",color:"#176f68",borderRadius:6,padding:"7px 10px",fontWeight:800,cursor:"pointer"}}>View data</button></td></tr>)}</tbody></table></div>}
       </section>
-      <section style={{background:"#fff",border:"1px solid #e0e8eb",borderRadius:11,padding:18,marginTop:18}}>
-        <h2 style={{fontSize:15,margin:"0 0 10px"}}>Finance & Planning – threshold assessment</h2>
-        <p style={{fontSize:12,color:"#6b7e88",lineHeight:1.6,margin:0}}>Each uploaded parameter will be assessed against both its approved internal tolerance threshold and the applicable regulatory limit. The system will distinguish an internal tolerance breach from a regulatory breach. Assessment remains pending where actual values, direction or approved thresholds are missing.</p>
+      {selected&&<section style={{background:"#fff",border:"1px solid #b8d4d0",borderRadius:12,padding:18,marginBottom:18}}>
+        <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center"}}><div><h2 style={{fontSize:17,margin:"0 0 5px"}}>{selected.department} · {selected.period}</h2><p style={{fontSize:11,color:"#71818a",margin:0}}>Submitted by {selected.submittedBy} · {selected.submissionType}</p></div><button onClick={()=>setSelected(null)} style={{border:"1px solid #d5e0e6",background:"#fff",borderRadius:7,padding:"8px 11px",cursor:"pointer"}}>Close</button></div>
+        {selected.notes&&<p style={{fontSize:12,background:"#f5f8f9",padding:10,borderRadius:7}}><b>Remarks:</b> {selected.notes}</p>}
+        {selected.rows&&selected.rows.length>0&&<div style={{overflowX:"auto",marginTop:12}}><h3 style={{fontSize:13}}>Entered KRI data</h3><table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}><thead><tr>{["Indicator","Actual","Threshold","Unit","Remarks"].map(h=><th key={h} style={{...cell,background:"#f3f6f8"}}>{h}</th>)}</tr></thead><tbody>{selected.rows.map((r,i)=><tr key={i}>{[r.indicator,r.actual,r.threshold,r.unit,r.remarks].map((v,j)=><td key={j} style={cell}>{v||"—"}</td>)}</tr>)}</tbody></table></div>}
+        {selected.summary&&<div style={{marginTop:12}}><h3 style={{fontSize:13}}>Uploaded workbook assessment</h3><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:8}}>{Object.entries(selected.summary).filter(([key,value])=>typeof value!=="object"&&value!==null).map(([key,value])=><div key={key} style={{background:"#f5f8f9",borderRadius:7,padding:10}}><div style={{fontSize:10,color:"#71818a"}}>{key.replaceAll("_"," ")}</div><b style={{fontSize:15}}>{String(value)}</b></div>)}</div><details style={{marginTop:12}}><summary style={{cursor:"pointer",fontSize:12,fontWeight:700}}>View complete uploaded dataset</summary><pre style={{whiteSpace:"pre-wrap",overflowX:"auto",background:"#f5f8f9",padding:12,borderRadius:8,fontSize:10,maxHeight:450}}>{JSON.stringify(selected.summary,null,2)}</pre></details></div>}
+        {selected.uploadRows&&selected.uploadRows.length>0&&<details style={{marginTop:12}} open><summary style={{cursor:"pointer",fontSize:12,fontWeight:700}}>Uploaded workbook rows ({selected.uploadRows.length})</summary><div style={{overflowX:"auto",maxHeight:420}}><table style={{borderCollapse:"collapse",fontSize:11}}><tbody>{selected.uploadRows.map((row,i)=><tr key={i}>{row.map((value,j)=><td key={j} style={{...cell,whiteSpace:"nowrap"}}>{value}</td>)}</tr>)}</tbody></table></div></details>}
+      </section>}
+      <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(250px,1fr))",gap:13}}>
+        {actions.map(([n,title,desc,href])=><a key={n} href={href} style={{display:"block",textDecoration:"none",color:"inherit",background:"#fff",border:"1px solid #e0e8eb",borderRadius:11,padding:18}}><div style={{fontSize:11,fontWeight:800,color:"#168078"}}>{n}</div><h2 style={{fontSize:16,margin:"9px 0 6px"}}>{title}</h2><p style={{fontSize:12,lineHeight:1.6,color:"#6b7e88",margin:0}}>{desc}</p><div style={{fontSize:12,fontWeight:800,color:"#176f68",marginTop:15}}>Open module →</div></a>)}
       </section>
-      <footer style={{fontSize:10,color:"#98a3a8",marginTop:20}}>Prototype dashboard · Microsoft Entra ID SSO and server-side access controls require Bank IT configuration before production use.</footer>
+      <footer style={{fontSize:10,color:"#98a3a8",marginTop:20}}>Demo portal · shared storage is intended for synthetic test data only. Production use requires Bank-approved database, identity and security controls.</footer>
     </div>
   </main>;
 }
