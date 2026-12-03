@@ -22,6 +22,10 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The home page opens the restored full KRI dashboard directly at `/dashboard`; no login is required for this demonstration dashboard.
 
+## NABIL-inspired visual theme
+
+The internal KRI portal uses a NABIL Bank-inspired visual palette drawn from the public [Nabil Bank website](https://www.nabilbank.com/): green as the primary brand color, white and pale-green surfaces, deep-green navigation, and restrained red accents consistent with the bank's green/red logo. The portal remains a separate internal demonstration application and does not reproduce the bank's public website content.
+
 ## Direct dashboard access
 
 The `/` home route redirects directly to `/dashboard`. The demonstration dashboard and its file-inspection/report endpoints are accessible without signing in. This is intentionally public demo access and must contain synthetic data only; do not use confidential bank information.
