@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const COOKIE = "kri_demo_session";
-const ADMIN_PATHS = ["/admin", "/ormd-communications", "/kri-workspace", "/kri-report", "/operational-tolerance"];
+const ADMIN_PATHS = ["/dashboard", "/admin", "/ormd-communications", "/kri-workspace", "/kri-report", "/operational-tolerance"];
 function decodeBase64Url(value: string) { const normalized = value.replace(/-/g, "+").replace(/_/g, "/"); return atob(normalized + "=".repeat((4 - normalized.length % 4) % 4)); }
 async function validSession(token: string | undefined) {
   try {
@@ -46,4 +46,4 @@ export async function middleware(request: NextRequest) {
   if (session.role !== "admin" && session.role !== "Finance & Planning" && isFinanceApi) return NextResponse.json({ error: "Finance & Planning access required." }, { status: 403 });
   return NextResponse.next();
 }
-export const config = { matcher: ["/admin/:path*", "/ormd-communications/:path*", "/finance-planning/:path*", "/kri-workspace/:path*", "/kri-report/:path*", "/operational-tolerance/:path*", "/department-portal/:path*", "/api/:path*"] };
+export const config = { matcher: ["/dashboard/:path*", "/admin/:path*", "/ormd-communications/:path*", "/finance-planning/:path*", "/kri-workspace/:path*", "/kri-report/:path*", "/operational-tolerance/:path*", "/department-portal/:path*", "/api/:path*"] };
