@@ -1,3 +1,5 @@
+"use client";
+
 export default function OrmdAdminDashboard() {
   const metrics = [
     {label:"Submissions received",value:"0",note:"No reporting data loaded"},
@@ -6,6 +8,7 @@ export default function OrmdAdminDashboard() {
     {label:"Risk / regulatory breaches",value:"0",note:"No actuals assessed"},
   ];
   const actions = [
+    ["00","Email requests & follow-up","Issue KRI requests, reminders, overdue escalation and record ORMD follow-up.","/ormd-communications"],
     ["01","Collection management","Issue monthly requests and track department submissions.","/kri-workspace"],
     ["02","Review & follow-up","Review returns, raise clarifications and track corrective responses.","/kri-workspace"],
     ["03","KRI inventory & thresholds","Maintain approved appetite, tolerance and escalation limits.","/kri-workspace"],
@@ -16,7 +19,7 @@ export default function OrmdAdminDashboard() {
     <div style={{maxWidth:1200,margin:"0 auto"}}>
       <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,flexWrap:"wrap",marginBottom:24}}>
         <div><a href="/" style={{fontSize:11,fontWeight:800,letterSpacing:1,color:"#168078",textDecoration:"none"}}>NABIL BANK · ORMD</a><h1 style={{fontSize:27,margin:"8px 0 4px"}}>Operational Risk Dashboard</h1><p style={{margin:0,color:"#6b7e88",fontSize:13}}>Admin overview · Consolidated KRI and regulatory monitoring</p></div>
-        <div style={{background:"#eaf3f1",color:"#176f68",borderRadius:20,padding:"9px 13px",fontSize:11,fontWeight:800}}>ORMD ADMIN WORKSPACE</div>
+        <div style={{display:"flex",alignItems:"center",gap:10}}><div style={{background:"#eaf3f1",color:"#176f68",borderRadius:20,padding:"9px 13px",fontSize:11,fontWeight:800}}>ORMD ADMIN WORKSPACE · DEMO</div><button onClick={async()=>{await fetch("/api/auth/logout",{method:"POST"});window.location.assign("/");}} style={{border:"1px solid #d6e1e5",background:"#fff",borderRadius:8,padding:"9px 12px",cursor:"pointer",fontWeight:700,color:"#345"}}>Logout</button></div>
       </header>
       <section style={{background:"#fff",border:"1px solid #e0e8eb",borderRadius:12,padding:18,marginBottom:18}}>
         <div style={{fontSize:11,fontWeight:800,letterSpacing:1,color:"#168078"}}>CURRENT REPORTING POSITION</div>
