@@ -2,6 +2,13 @@
 
 A Next.js demonstration application for the Head Office KRI process. The application is designed to demonstrate the workflow from reporting-cycle initiation through departmental submission, ORMD review, threshold-based risk assessment and PDF management reporting.
 
+## Latest deployment
+
+- **Vercel deployment:** [View the latest deployment and deployment status](https://vercel.com/group-b-ai/group-b/A2N9jcNZz7nYBt4NHKWkfdFWP88y)
+- **GitHub main branch:** [View the latest source code](https://github.com/Salim3467/Group-B/tree/main)
+
+Whenever application changes are committed to `main`, update this section with the corresponding Vercel deployment link and a brief summary of the changes. Vercel deployment details show the build status and deployment preview. The link above is the Vercel deployment-details page, not the public application URL.
+
 ## Run the application locally
 
 Requirements: Node.js 22 or later.
