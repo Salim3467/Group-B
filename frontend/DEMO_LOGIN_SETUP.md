@@ -2,20 +2,21 @@
 
 This is a temporary demonstration login, not Bank Microsoft Entra ID SSO and not approved for production use.
 
-## Configure deployment
+## Ready-to-use demo accounts
 
-In Vercel, open the Group-B project, then **Settings → Environment Variables**. Add the following variables for the Preview environment:
+The hosted demo now includes fallback accounts, so login works without configuring authentication environment variables in Vercel.
 
-- `DEMO_AUTH_SECRET`: a newly generated random secret, at least 32 characters.
-- `DEMO_ADMIN_USERNAME=admin1` and `DEMO_ADMIN_PASSWORD=123`
-- `DEMO_IT_USERNAME=IT1` and `DEMO_IT_PASSWORD=123`
-- `DEMO_HR_USERNAME=HR1` and `DEMO_HR_PASSWORD=123`
-- `DEMO_DIGI_USERNAME=Digi1` and `DEMO_DIGI_PASSWORD=123`
-- `DEMO_FNP_USERNAME=FnP1` and `DEMO_FNP_PASSWORD=123`
+| Login category | Username | Password |
+|---|---|---|
+| ORMD Admin | `admin1` | `123` |
+| HO Unit — IT | `IT1` | `123` |
+| HO Unit — HR | `HR1` | `123` |
+| HO Unit — Digital Banking | `Digi1` | `123` |
+| HO Unit — Finance & Planning | `FnP1` | `123` |
 
-These are weak, demo-only credentials. Do not use them for production, real confidential information or any banking system. Keep the signing secret and passwords in Vercel environment variables, never in GitHub source files.
+Choose **HO Units** and the relevant department for the four HO accounts. Choose **ORMD Admin** for the admin account.
 
-After adding variables, redeploy the Preview deployment so the serverless functions and middleware receive the values.
+Optional `DEMO_*` environment variables can override the fallback account values and signing secret. The fallback credentials and signing key are intentionally public and demo-only. Do not use this configuration for a live banking deployment, confidential information, or real customer/employee data. Before any real deployment, replace this demo authentication with an approved identity provider and secure secret management.
 
 ## Shared departmental submission storage
 
@@ -24,7 +25,7 @@ To make data entered by department users visible to ORMD Admin across different 
 1. Create a Redis database in Upstash for the demo.
 2. Copy its REST URL and REST token.
 3. In Vercel Settings → Environment Variables, add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
-4. Add both values to the Preview environment and redeploy the Preview deployment.
+4. Add both values to the Production environment (and Preview if you test Preview deployments), then redeploy.
 
 Departmental submissions are appended to a shared Redis list. The API scopes department users to their own submissions; ORMD Admin can view all submissions. The department portal accepts entered KRI rows and .xlsx / .csv uploads (3 MB maximum for this demo). Finance & Planning assessment summaries and parameter rows are also saved centrally. Without these two Upstash variables, the shared submission API returns a configuration error and data cannot be saved centrally.
 
@@ -40,9 +41,9 @@ Sessions use an eight-hour, signed, HttpOnly, SameSite=Lax cookie. The middlewar
 
 ## Demo limitations
 
-- This is a demo credential store backed by deployment environment variables; it is not a user directory or Entra ID integration.
+- This is a demo credential store, not a user directory or Entra ID integration.
 - The new department submissions are stored centrally in Upstash Redis. Other older prototype modules may still use browser-local storage and are not automatically synchronized by this change.
 - Finance & Planning assessment summaries are persisted centrally after validation and are visible in the ORMD Admin submissions list.
 - Email collection actions remain demonstration records; no real email is sent.
 - Do not use real customer, employee, confidential, or production banking data.
-- Replace the demo passwords after the walkthrough and remove the demo credentials when the demo is complete.
+- Replace the demo login with approved authentication before any live use.
