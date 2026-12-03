@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
   if (body.loginCategory === "admin" && match.role !== "admin") return NextResponse.json({ error: "This account is not an ORMD Admin account. Please select HO Units." }, { status: 403 });
   if (body.loginCategory === "ho" && (match.role === "admin" || (body.department && match.department !== body.department))) return NextResponse.json({ error: "The selected HO unit does not match this login account." }, { status: 403 });
   const token = createSessionToken({ username: match.username!, role: match.role, department: match.department });
-  const redirectTo = match.role === "admin" ? "/admin" : match.role === "Finance & Planning" ? "/finance-planning" : "/department-portal";
+  const redirectTo = match.role === "admin" ? "/dashboard" : match.role === "Finance & Planning" ? "/finance-planning" : "/department-portal";
   const response = NextResponse.json({ ok: true, redirectTo });
   response.cookies.set(SESSION_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: SESSION_SECONDS });
   return response;
