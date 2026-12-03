@@ -12,7 +12,8 @@ export default function LoginPage() {
     fetch("/api/auth/session").then(async response => {
       if (!response.ok) return;
       const session = await response.json();
-      window.location.replace(session.role === "admin" ? "/admin" : "/department-portal");
+      const destination = session.role === "admin" ? "/admin" : session.role === "Finance & Planning" ? "/finance-planning" : "/department-portal";
+      window.location.replace(destination);
     }).catch(() => undefined);
   }, []);
 
