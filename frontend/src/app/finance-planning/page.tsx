@@ -26,7 +26,7 @@ export default function FinancePlanningUpload() {
       const response=await fetch("/api/finance-planning/inspect",{method:"POST",body:form});
       const data=await response.json();if(!response.ok)throw new Error(data.detail||"Workbook validation failed.");
       setResult(data);
-      const saved=await fetch("/api/submissions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({period,submissionType:"FINANCE & PLANNING REGULATORY UPLOAD",fileName:file.name,data})});
+      const saved=await fetch("/api/submissions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({department:"Finance & Planning",period,submissionType:"FINANCE & PLANNING REGULATORY UPLOAD",fileName:file.name,data})});
       const savedResult=await saved.json();if(!saved.ok)throw new Error(savedResult.error||"Workbook was assessed but could not be saved to ORMD.");
       setMessage(data.status==="ASSESSED"?"Workbook assessed and saved centrally. ORMD Admin can now view the uploaded data and breach summary.":"Workbook read and saved centrally. ORMD Admin can view the upload; missing values remain pending assessment.");
     }catch(error){setMessage(error instanceof Error?error.message:"Workbook validation failed.");}
@@ -34,7 +34,7 @@ export default function FinancePlanningUpload() {
   }
   return <main style={{minHeight:"100vh",background:"#f4f6fa",color:"#17243a",padding:28,fontFamily:"Arial,sans-serif"}}>
     <div style={{maxWidth:1240,margin:"0 auto"}}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><span style={{fontSize:12,color:"#64748b",fontWeight:700}}>FINANCE & PLANNING · SECURE DEMO WORKSPACE</span><button onClick={async()=>{await fetch("/api/auth/logout",{method:"POST"});window.location.assign("/");}} style={{background:"#fff",border:"1px solid #cbd5e1",borderRadius:7,padding:"9px 13px",color:"#334155",fontWeight:700,cursor:"pointer"}}>Logout</button></div>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><span style={{fontSize:12,color:"#64748b",fontWeight:700}}>FINANCE & PLANNING · OPEN DEMO PORTAL</span><a href="/" style={{background:"#fff",border:"1px solid #cbd5e1",borderRadius:7,padding:"9px 13px",color:"#334155",fontWeight:700,textDecoration:"none"}}>All portals</a></div>
       <header style={{margin:"20px 0"}}><div style={{fontSize:12,letterSpacing:1.5,color:"#64748b",fontWeight:700}}>REGULATORY COMPLIANCE MONITORING</div><h1 style={{fontSize:28,margin:"8px 0"}}>Finance & Planning – Excel Upload</h1><p style={{color:"#64748b",margin:0}}>Enter the reporting period, upload the workbook, and submit the assessed dataset to the central ORMD portal.</p></header>
       <section style={{background:"#fff",border:"1px solid #e1e7ef",borderRadius:12,padding:22,marginBottom:18}}>
         <div style={{display:"flex",gap:16,flexWrap:"wrap",alignItems:"end"}}>
