@@ -260,3 +260,138 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .sideBrandLogo{display:block;width:146px;height:auto;max-height:42px;object-fit:contain;border-radius:5px}
 .sideBrand>span:last-child small{color:#54745e;font-size:10px;letter-spacing:.2px}
 @media(max-width:720px){.sideBrandLogo{width:138px;max-height:36px}}
+
+
+/* NABIL Bank-inspired brand theme: green, white and restrained red accents.
+   Visual direction based on the public Nabil Bank website and its existing
+   green/red NABIL logo. This styles the internal KRI portal, not the public
+   bank website itself. */
+:root {
+  --nabil-green: #279e51;
+  --nabil-green-dark: #075b35;
+  --nabil-green-deep: #06472d;
+  --nabil-green-mid: #168044;
+  --nabil-green-soft: #eaf5ed;
+  --nabil-green-pale: #f5faf6;
+  --nabil-red: #ed2939;
+  --nabil-ink: #183b2a;
+  --nabil-muted: #657b6c;
+  --nabil-line: #dce9df;
+}
+html, body { background: #f5f9f5; color: var(--nabil-ink); }
+a { text-underline-offset: 3px; }
+.appShell {
+  background: linear-gradient(135deg,#f6faf6 0%,#eef6ef 55%,#f8fbf8 100%);
+  color: var(--nabil-ink);
+}
+.sideNav {
+  background: linear-gradient(180deg,var(--nabil-green-deep) 0%,#0a6038 100%);
+  color: #e8f4eb;
+  border-right: 0;
+  box-shadow: 5px 0 22px rgba(7,65,38,.08);
+}
+.sideBrand { color:#fff; border-bottom-color:rgba(255,255,255,.16); }
+.sideBrandLogo { width:160px; height:auto; max-width:100%; object-fit:contain; }
+.sideBrand small,.sideFoot small { color:#b8d7c2; }
+.sideLogo { background:var(--nabil-green); }
+.navCaption { color:#a7cfb4; }
+.navItem { color:#d0e6d6; }
+.navItem.active,.navItem:hover { background:rgba(255,255,255,.13); color:#fff; }
+.navItem.active { box-shadow:inset 3px 0 var(--nabil-red); }
+.sideFoot { border-top-color:rgba(255,255,255,.16); }
+.sideFoot b { color:#fff; }
+.avatar { background:#dff0e3; color:var(--nabil-green-dark); }
+.mainPanel { color:var(--nabil-ink); }
+.dashTop { border-bottom-color:var(--nabil-line); }
+.crumb,.sectionEyebrow,.stepTag,.panelLabel { color:var(--nabil-green-mid); }
+.dashTop h1,h1,h2,.cardHead h3,.moduleSectionHead h3,
+.metricValue,.dashModule h4,.dashboardUploadIntro h3 { color:var(--nabil-green-dark); }
+.dashTop p,.intro,.sectionNote,.metricFoot,.chartDisclaimer { color:var(--nabil-muted); }
+.welcomeStrip {
+  background:linear-gradient(110deg,#075b35 0%,#168044 70%,#279e51 100%);
+  color:#fff;
+  border:1px solid rgba(7,91,53,.18);
+  box-shadow:0 12px 26px rgba(7,91,53,.14);
+  position:relative;
+  overflow:hidden;
+}
+.welcomeStrip:after {
+  content:"";
+  position:absolute;
+  right:0; top:0; bottom:0;
+  width:5px;
+  background:var(--nabil-red);
+}
+.stripEyebrow { color:#c9e9d2; }
+.welcomeStrip h2 { color:#fff; }
+.welcomeStrip p { color:#e1f0e5; }
+.primaryAction,.topUploadButton,.uploadPrimaryButton,.generateButton {
+  background:var(--nabil-green-dark);
+  color:#fff;
+  border:1px solid var(--nabil-green-dark);
+}
+.primaryAction:hover,.topUploadButton:hover,.uploadPrimaryButton:hover,.generateButton:hover {
+  background:#06472d;
+  filter:none;
+}
+.metricCard,.dashCard,.dashModule,.dashboardUpload,.uploadCard,.noteCard {
+  border-color:var(--nabil-line);
+  box-shadow:0 4px 15px rgba(19,69,39,.045);
+  border-radius:13px;
+}
+.metricCard:hover,.dashCard:hover,.dashModule:hover,.dashboardUpload:hover {
+  border-color:#b7d9c0;
+  box-shadow:0 12px 28px rgba(19,69,39,.09);
+}
+.metricLabel { color:#718778; }
+.metricValue { color:var(--nabil-green-dark); }
+.metricGood,.stateComplete,.successText { color:#188047!important; }
+.progressTrack { background:#e5efe7; }
+.progressTrack i { background:linear-gradient(90deg,#62b77b,var(--nabil-green)); }
+.textLink,.moduleLine>span,.dashModule>b { color:var(--nabil-green-mid); }
+.navItem:focus-visible,.topUploadButton:focus-visible,
+button:focus-visible,a:focus-visible,input:focus-visible,
+select:focus-visible,textarea:focus-visible {
+  outline:3px solid rgba(39,158,81,.35);
+  outline-offset:2px;
+}
+.uploadSecondaryButton { background:#e8f3eb; color:var(--nabil-green-dark); }
+.uploadPrimaryButton { background:var(--nabil-green-dark); }
+.ragStatus.green,.ragPill.green { background:#e5f4e9; color:#176c3c; }
+.ragStatus.amber,.ragPill.amber { background:#fff4df; color:#94671d; }
+.ragStatus.red,.ragPill.red { background:#fce9e9; color:#ad343d; }
+.departmentPortal {
+  background:linear-gradient(135deg,#f6faf6,#edf6ef)!important;
+  color:var(--nabil-ink)!important;
+}
+.departmentPortal>div>section {
+  border-color:var(--nabil-line)!important;
+  box-shadow:0 12px 30px rgba(19,69,39,.06)!important;
+}
+.departmentPortal h1,.departmentPortal h2,.departmentPortal h3 {
+  color:var(--nabil-green-dark)!important;
+}
+.departmentPortal>div>header a { color:var(--nabil-green-mid)!important; }
+.departmentPortal input:focus,.departmentPortal select:focus,
+.departmentPortal textarea:focus {
+  border-color:var(--nabil-green)!important;
+  box-shadow:0 0 0 3px rgba(39,158,81,.12)!important;
+}
+.departmentPortal button:first-child {
+  background:var(--nabil-green-dark)!important;
+  box-shadow:0 5px 12px rgba(7,91,53,.14)!important;
+}
+.departmentPortal [role="status"] {
+  border-color:#cce5d2!important;
+  background:#f0f8f2!important;
+}
+.appShell .prototypeChip,.envTag {
+  background:#fff5e9;
+  color:#8a5d21;
+  border-color:#f0dfc7;
+}
+.dashFooter { border-top-color:var(--nabil-line); }
+@media(max-width:720px) {
+  .sideNav { background:linear-gradient(90deg,var(--nabil-green-deep),#0a6038); }
+  .sideBrandLogo { width:145px; }
+}
