@@ -19,6 +19,9 @@ async function validSession(token: string | undefined) {
 }
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  if (path === "/" ) return NextResponse.redirect(new URL("/dashboard", request.url));
+  if (path === "/dashboard" || path.startsWith("/dashboard/")) return NextResponse.next();
+  if (["/api/kri/inspect", "/api/kri/report", "/api/kri/excel"].includes(path)) return NextResponse.next();
   if (path.startsWith("/api/auth/")) return NextResponse.next();
   const session = await validSession(request.cookies.get(COOKIE)?.value);
   const isApi = path.startsWith("/api/");
