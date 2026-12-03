@@ -80,3 +80,9 @@ The KRI inventory uses the indicators represented in these templates. IT and Dig
 - CSV/XLSX inspection and PDF generation APIs are available under `frontend/src/app/api/kri`.
 - PDF generation uses the existing Node.js PDFKit implementation.
 - See the [senior management demo guide](docs/SENIOR_MANAGEMENT_DEMO_GUIDE.md) and [system architecture / production roadmap](docs/KRI_SYSTEM_ARCHITECTURE_AND_PHASE1.md).
+
+## Live demonstration
+
+Open the full KRI dashboard: https://group-b-group-b-ai.vercel.app/dashboard
+
+Use synthetic demonstration data only; this public prototype is not approved for confidential or production banking information.
