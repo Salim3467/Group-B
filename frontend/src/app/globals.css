@@ -395,3 +395,6 @@ select:focus-visible,textarea:focus-visible {
   .sideNav { background:linear-gradient(90deg,var(--nabil-green-deep),#0a6038); }
   .sideBrandLogo { width:145px; }
 }
+
+/* Empty state for a dashboard with no reported KRI results. */
+.donut.emptyDonut{background:#e8eeeb}
