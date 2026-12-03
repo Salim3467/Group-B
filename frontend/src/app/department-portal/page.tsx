@@ -190,9 +190,9 @@ export default function DepartmentPortal() {
       <div style={{maxWidth:1050,margin:"0 auto"}}>
         <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,flexWrap:"wrap",marginBottom:22}}>
           <a href="/" style={{color:"#176f6b",fontWeight:800,textDecoration:"none"}}>← NABIL KRI MANAGEMENT</a>
-          <span style={{fontSize:12,color:"#6d7f8b"}}>Head Office · HO Units</span>
+          <span style={{fontSize:12,color:"#6d7f8b"}}>Head Office · Department-only access · Demo</span>
 
-          <a href="/kri-workspace" style={{color:"#176f6b",fontWeight:800,textDecoration:"none"}}>Open KRI workspace →</a>
+          <button onClick={async()=>{await fetch("/api/auth/logout",{method:"POST"});window.location.assign("/");}} style={secondaryButton}>Logout</button>
         </header>
         {department === null ? (
           <section style={{background:"#fff",border:"1px solid #e1e8ed",borderRadius:14,padding:24,boxShadow:"0 8px 28px #18394f0b"}}>
