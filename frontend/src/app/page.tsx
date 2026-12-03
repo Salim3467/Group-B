@@ -27,6 +27,10 @@ export default function LoginPage() {
             <b>{portal==="admin"?"ORMD Admin / Owner":"HO Units"} selected.</b> Microsoft Entra ID SSO has not yet been connected to the Bank tenant. Access will remain unavailable until Bank IT completes the application registration, redirect URI and authorized group/department mapping. This prototype selection does not authenticate or grant access.
           </div>}
           <div style={{marginTop:24,borderTop:"1px solid #edf1f3",paddingTop:16,fontSize:11,color:"#87959d"}}>Prototype sign-in screen · Production access requires Bank-approved SSO and server-side role enforcement.</div>
+          <div style={{marginTop:14,fontSize:12,color:"#637784"}}>
+            Communications workflow preview: <a href="/ormd-communications" style={{color:"#168078",fontWeight:700}}>Open email & follow-up prototype</a>.
+            <div style={{marginTop:5,fontSize:11}}>Demo only. This route is not protected by authentication and does not send real emails.</div>
+          </div>
         </div>
       </section>
     </main>
