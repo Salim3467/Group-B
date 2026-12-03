@@ -4,21 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 type UploadInspection = { file_name: string; data_rows: number; ready: boolean; missing_fields: string[]; detected_columns: { field: string; source_column: string }[] };
 
-const records = [
-  { code: "ICT-01", name: "Critical system downtime", department: "Information Technology", actual: "6.2 hrs", status: "Red", owner: "ICT Operations" },
-  { code: "OPS-04", name: "Unreconciled transactions", department: "Operations", actual: "18", status: "Amber", owner: "Transaction Banking" },
-  { code: "CMP-02", name: "Overdue regulatory actions", department: "Compliance", actual: "1", status: "Green", owner: "Regulatory Compliance" },
-  { code: "HR-03", name: "Critical position vacancy rate", department: "Human Resources", actual: "7.5%", status: "Amber", owner: "HR Operations" },
-  { code: "FIN-01", name: "Daily reconciliation completion", department: "Finance", actual: "99.1%", status: "Green", owner: "Finance Control" },
-];
+const records: { code: string; name: string; department: string; actual: string; status: string; owner: string }[] = [];
 
 const departments = [
-  { name: "Information Technology", submitted: 8, total: 9, status: "In progress" },
-  { name: "Operations", submitted: 12, total: 12, status: "Complete" },
-  { name: "Finance", submitted: 7, total: 8, status: "In progress" },
-  { name: "Compliance", submitted: 6, total: 6, status: "Complete" },
-  { name: "Human Resources", submitted: 4, total: 7, status: "Pending" },
-];
+  "Information Technology", "Digital Banking", "Human Resources",
+  "SME & MF Lending", "Finance Department", "Central Trade Operation", "Risk Department",
+].map(name => ({ name, submitted: 0, total: 0, status: "No submissions" }));
 
 const modules = [
   { n: "01", title: "KRI inventory", desc: "Maintain KRI definitions, owners, units and approved limits.", href: "/kri-workspace", tag: "Master data" },
@@ -138,7 +129,7 @@ export default function Home() {
       </aside>
 
       <section className="mainPanel">
-        <header className="dashTop"><div><span className="crumb">KRI MANAGEMENT / OVERVIEW</span><h1>Key Risk Indicator</h1><p>Consolidated view of Head Office Key Risk Indicators</p></div><div className="topActions"><button className="topUploadButton" onClick={() => uploadInputRef.current?.click()}>↑ &nbsp; Upload KRI File</button><input ref={uploadInputRef} id="kri-dashboard-file" type="file" accept=".csv,.xlsx" hidden onChange={e => { setUploadFile(e.target.files?.[0] ?? null); setInspection(null); setUploadMessage(""); }} /><span className="periodChip">◷ &nbsp; Reporting period: Nov 2026</span></div></header>
+        <header className="dashTop"><div><span className="crumb">KRI MANAGEMENT / OVERVIEW</span><h1>Key Risk Indicator</h1><p>Consolidated view of Head Office Key Risk Indicators</p></div><div className="topActions"><button className="topUploadButton" onClick={() => uploadInputRef.current?.click()}>↑ &nbsp; Upload KRI File</button><input ref={uploadInputRef} id="kri-dashboard-file" type="file" accept=".csv,.xlsx" hidden onChange={e => { setUploadFile(e.target.files?.[0] ?? null); setInspection(null); setUploadMessage(""); }} /><span className="periodChip">◷ &nbsp; Reporting period: Not set</span></div></header>
 
         <div className="welcomeStrip"><div><span className="stripEyebrow">MONTHLY OPERATIONAL RISK REVIEW</span><h2>{greeting}</h2><p>Monitor submissions, identify exceptions and follow up with departments from one workspace.</p></div></div>
 
@@ -166,18 +157,18 @@ export default function Home() {
         </section>
 
         <section className="metricGrid">
-          <article className="metricCard"><div className="metricLabel">KRI SUBMISSIONS</div><div className="metricValue">37 <span>/ 42</span></div><div className="metricFoot"><span className="metricGood">↗ 88%</span> reporting completion</div><div className="progressTrack"><i style={{width:"88%"}} /></div></article>
-          <article className="metricCard"><div className="metricLabel">DEPARTMENTS REPORTED</div><div className="metricValue">4 <span>/ 5</span></div><div className="metricFoot">1 department still outstanding</div><div className="progressTrack"><i style={{width:"80%"}} /></div></article>
-          <article className="metricCard"><div className="metricLabel">RED KRIs</div><div className="metricValue metricRed">03</div><div className="metricFoot">Require management attention</div><span className="metricFlag redFlag">Priority follow-up</span></article>
-          <article className="metricCard"><div className="metricLabel">PENDING REVIEW</div><div className="metricValue">06</div><div className="metricFoot">Awaiting review or validation</div><span className="metricFlag amberFlag">Action required</span></article>
+          <article className="metricCard"><div className="metricLabel">KRI SUBMISSIONS</div><div className="metricValue">0 <span>/ 0</span></div><div className="metricFoot"><span className="metricGood">↗ 88%</span> submissions recorded</div><div className="progressTrack"><i style={{width:"0%"}} /></div></article>
+          <article className="metricCard"><div className="metricLabel">DEPARTMENTS REPORTED</div><div className="metricValue">0 <span>/ 7</span></div><div className="metricFoot">No department submissions received</div><div className="progressTrack"><i style={{width:"0%"}} /></div></article>
+          <article className="metricCard"><div className="metricLabel">RED KRIs</div><div className="metricValue metricRed">00</div><div className="metricFoot">No reported Red KRIs</div><span className="metricFlag redFlag">Priority follow-up</span></article>
+          <article className="metricCard"><div className="metricLabel">PENDING REVIEW</div><div className="metricValue">00</div><div className="metricFoot">No submissions awaiting review</div><span className="metricFlag amberFlag">Action required</span></article>
         </section>
 
         <section className="dashGrid">
-          <article className="dashCard riskCard"><div className="cardHead"><div><span className="sectionEyebrow">RISK PROFILE</span><h3>KRI status distribution</h3></div><span className="subtleTag">Current period</span></div><div className="riskContent"><div className="donut"><div><b>42</b><small>Total KRIs</small></div></div><div className="legend"><div><i className="dot greenDot" /><span>Green</span><b>27</b></div><div><i className="dot amberDot" /><span>Amber</span><b>12</b></div><div><i className="dot redDot" /><span>Red</span><b>03</b></div></div></div><p className="chartDisclaimer">Illustrative distribution for interface demonstration.</p></article>
+          <article className="dashCard riskCard"><div className="cardHead"><div><span className="sectionEyebrow">RISK PROFILE</span><h3>KRI status distribution</h3></div><span className="subtleTag">Current reporting period</span></div><div className="riskContent"><div className="donut emptyDonut"><div><b>0</b><small>Reported KRIs</small></div></div><div className="legend"><div><i className="dot greenDot" /><span>Green</span><b>0</b></div><div><i className="dot amberDot" /><span>Amber</span><b>0</b></div><div><i className="dot redDot" /><span>Red</span><b>0</b></div></div></div><p className="chartDisclaimer">No KRI results have been submitted yet.</p></article>
           <article className="dashCard"><div className="cardHead"><div><span className="sectionEyebrow">SUBMISSION TRACKER</span><h3>Department progress</h3></div><a href="/kri-workspace" className="textLink">View all →</a></div><div className="departmentList">{departments.map(d=><div className="departmentRow" key={d.name}><div className="deptTop"><b>{d.name}</b><span>{d.submitted}/{d.total}</span></div><div className="progressTrack"><i style={{width:`${d.submitted/d.total*100}%`}} /></div><small className={d.status==="Complete"?"stateComplete":d.status==="Pending"?"statePending":"stateProgress"}>{d.status}</small></div>)}</div></article>
         </section>
 
-        <section className="dashCard tableCard"><div className="cardHead tableHeader"><div><span className="sectionEyebrow">EXCEPTIONS & MONITORING</span><h3>Key Risk Indicators</h3></div><a className="textLink" href="/kri-workspace">Open monthly workspace →</a></div><div className="tableTools"><input aria-label="Search KRIs" placeholder="Search KRI or department…" value={query} onChange={e=>setQuery(e.target.value)} /><div className="filterTabs">{["All","Red","Amber","Green"].map(f=><button key={f} onClick={()=>setFilter(f)} className={filter===f?"selected":""}>{f}</button>)}</div></div><div className="tableWrap"><table className="riskTable"><thead><tr><th>KRI</th><th>Department</th><th>Reported value</th><th>Owner</th><th>Status</th></tr></thead><tbody>{filtered.map(r=><tr key={r.code}><td><b>{r.name}</b><small>{r.code}</small></td><td>{r.department}</td><td>{r.actual}</td><td>{r.owner}</td><td><span className={`ragStatus ${r.status.toLowerCase()}`}>{r.status}</span></td></tr>)}{filtered.length===0&&<tr><td colSpan={5}>No matching KRI records.</td></tr>}</tbody></table></div><p className="chartDisclaimer">All displayed figures, departments and KRI results are synthetic sample data, not live bank records.</p></section>
+        <section className="dashCard tableCard"><div className="cardHead tableHeader"><div><span className="sectionEyebrow">EXCEPTIONS & MONITORING</span><h3>Key Risk Indicators</h3></div><a className="textLink" href="/kri-workspace">Open monthly workspace →</a></div><div className="tableTools"><input aria-label="Search KRIs" placeholder="Search KRI or department…" value={query} onChange={e=>setQuery(e.target.value)} /><div className="filterTabs">{["All","Red","Amber","Green"].map(f=><button key={f} onClick={()=>setFilter(f)} className={filter===f?"selected":""}>{f}</button>)}</div></div><div className="tableWrap"><table className="riskTable"><thead><tr><th>KRI</th><th>Department</th><th>Reported value</th><th>Owner</th><th>Status</th></tr></thead><tbody>{filtered.map(r=><tr key={r.code}><td><b>{r.name}</b><small>{r.code}</small></td><td>{r.department}</td><td>{r.actual}</td><td>{r.owner}</td><td><span className={`ragStatus ${r.status.toLowerCase()}`}>{r.status}</span></td></tr>)}{filtered.length===0&&<tr><td colSpan={5}>No KRI results recorded yet.</td></tr>}</tbody></table></div><p className="chartDisclaimer">Dashboard activity is cleared. Approved Head Office threshold limits remain configured in the threshold module.</p></section>
 
         <footer className="dashFooter"><span>Group-B · KRI Management System</span><span>Prototype interface · Synthetic data only · Not for production use</span></footer>
       </section>
