@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/demo-auth";
 import { listCentralSubmissions, saveCentralSubmission } from "@/lib/central-submissions";
 import ExcelJS from "exceljs";
 import { parse as parseCsv } from "csv-parse/sync";
@@ -7,19 +6,15 @@ import { parse as parseCsv } from "csv-parse/sync";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-async function currentSession(request: NextRequest) {
-  const token = request.cookies.get(SESSION_COOKIE)?.value;
-  return token ? verifySessionToken(token) : null;
-}
+const ALLOWED_DEPARTMENTS = ["IT", "HR", "Digital Banking", "Finance & Planning"];
 
 export async function GET(request: NextRequest) {
-  const session = await currentSession(request);
-  if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   try {
     const submissions = await listCentralSubmissions();
-    const visible = session.role === "admin"
-      ? submissions
-      : submissions.filter(item => item.department === session.department);
+    const department = request.nextUrl.searchParams.get("department");
+    const visible = department && ALLOWED_DEPARTMENTS.includes(department)
+      ? submissions.filter(item => item.department === department)
+      : submissions;
     return NextResponse.json({ submissions: visible });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to load central submissions." }, { status: 503 });
@@ -27,11 +22,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await currentSession(request);
-  if (!session) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-  if (session.role === "admin" || !session.department) return NextResponse.json({ error: "Only a department account can submit data." }, { status: 403 });
-
   try {
+    let department = "";
+    let submittedBy = "Department Portal";
     let period = "";
     let notes = "";
     let rows: unknown[] = [];
@@ -42,6 +35,7 @@ export async function POST(request: NextRequest) {
 
     if (request.headers.get("content-type")?.includes("multipart/form-data")) {
       const form = await request.formData();
+      department = String(form.get("department") ?? "").trim();
       period = String(form.get("period") ?? "").trim();
       notes = String(form.get("notes") ?? "").trim();
       rows = JSON.parse(String(form.get("rows") ?? "[]"));
@@ -71,6 +65,7 @@ export async function POST(request: NextRequest) {
       }
     } else {
       const body = await request.json();
+      department = String(body.department ?? "").trim();
       period = String(body.period ?? "").trim();
       notes = String(body.notes ?? "").trim();
       submissionType = String(body.submissionType ?? "KRI DATA");
@@ -79,13 +74,14 @@ export async function POST(request: NextRequest) {
       rows = Array.isArray(body.rows) ? body.rows : [];
     }
 
+    if (!ALLOWED_DEPARTMENTS.includes(department)) return NextResponse.json({ error: "Select a valid department portal." }, { status: 400 });
     if (!period) return NextResponse.json({ error: "Reporting period is required." }, { status: 400 });
     if (!rows.length && !uploadRows.length && !Object.keys(summary).length) return NextResponse.json({ error: "Enter data or attach a workbook before submitting." }, { status: 400 });
 
     const submission = {
       id: `SUB-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      department: session.department,
-      submittedBy: session.username,
+      department,
+      submittedBy,
       period,
       submissionType,
       notes,
