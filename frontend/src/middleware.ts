@@ -31,6 +31,7 @@ export async function middleware(request: NextRequest) {
   const isFinancePage = path === "/finance-planning" || path.startsWith("/finance-planning/");
   const isFinanceApi = path === "/api/finance-planning" || path.startsWith("/api/finance-planning/");
   if (isApi) {
+    if (path === "/api/submissions" || path.startsWith("/api/submissions/")) return NextResponse.next();
     if (isFinanceApi && (session.role === "admin" || session.role === "Finance & Planning")) return NextResponse.next();
     if (session.role !== "admin") return NextResponse.json({ error: "You do not have access to this API." }, { status: 403 });
   }
