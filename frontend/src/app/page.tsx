@@ -47,7 +47,7 @@ export default function LoginPage() {
             <input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required style={fieldStyle}/>
           </label>
           {error && <p role="alert" style={{background:"#fff1f0",color:"#a12b24",padding:11,borderRadius:8,fontSize:12,lineHeight:1.5}}>{error}</p>}
-          <button type="submit" disabled={loading} style={{width:"100%",background:"#176f6b",color:"#fff",border:0,borderRadius:8,padding:13,fontWeight:800,cursor:loading?"wait":"pointer",opacity:loading?.7:1}}>{loading?"Signing in…":"Sign in to KRI System"}</button>
+          <button type="submit" disabled={loading} style={{width:"100%",background:"#176f6b",color:"#fff",border:0,borderRadius:8,padding:13,fontWeight:800,cursor:loading?"wait":"pointer",opacity: loading ? 0.7 : 1}}>{loading?"Signing in…":"Sign in to KRI System"}</button>
           <div style={{marginTop:18,padding:12,borderRadius:8,background:"#fff8e8",color:"#76571c",fontSize:11,lineHeight:1.6}}>
             <b>Demonstration environment only.</b> This is not Bank Microsoft Entra ID SSO and must not be used for production or real confidential data. Login requires deployment environment variables to be configured.
           </div>
