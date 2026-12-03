@@ -30,7 +30,7 @@ export default function FinancePlanningUpload() {
   }
   return <main style={{minHeight:"100vh",background:"#f4f6fa",color:"#17243a",padding:28,fontFamily:"Arial,sans-serif"}}>
     <div style={{maxWidth:1240,margin:"0 auto"}}>
-      <a href="/admin" style={{color:"#315b91",textDecoration:"none"}}>← Back to ORMD dashboard</a>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><span style={{color:"#315b91",fontWeight:700}}>Finance & Planning workspace</span><button onClick={async()=>{await fetch("/api/auth/logout",{method:"POST"});window.location.assign("/");}} style={{border:"1px solid #cbd5e1",borderRadius:7,padding:"8px 12px",background:"#fff",color:"#315b91",cursor:"pointer"}}>Logout</button></div>
       <header style={{margin:"20px 0"}}><div style={{fontSize:12,letterSpacing:1.5,color:"#64748b",fontWeight:700}}>REGULATORY COMPLIANCE MONITORING</div><h1 style={{fontSize:28,margin:"8px 0"}}>Finance & Planning – Excel Upload</h1><p style={{color:"#64748b",margin:0}}>Compare monthly actuals with approved internal tolerance thresholds and regulatory limits.</p></header>
       <section style={{background:"#fff",border:"1px solid #e1e7ef",borderRadius:12,padding:22,marginBottom:18}}>
         <div style={{display:"flex",gap:16,flexWrap:"wrap",alignItems:"end"}}>
