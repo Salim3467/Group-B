@@ -4,84 +4,55 @@ import { listCentralSubmissions } from "@/lib/central-submissions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-type ITRecord = { title?: string; component?: string; location?: string; totalHours?: string; actual?: string; remarks?: string; riskStatus?: string; requiresRca?: boolean };
-
-function classify(row: ITRecord) {
-  if (row.riskStatus) return row.riskStatus;
-  const hours = Number(row.totalHours ?? row.actual);
-  if (!Number.isFinite(hours) || hours < 0) return "NOT REPORTED";
-  const minutes = hours * 60;
-  return minutes < 60 ? "GREEN" : minutes <= 120 ? "AMBER" : "RED";
-}
-
-export async function GET(request: NextRequest) {
-  try {
-    const department = request.nextUrl.searchParams.get("department") || "IT";
-    const period = request.nextUrl.searchParams.get("period") || "";
-    if (department !== "IT") return NextResponse.json({ error: "This report is currently available for IT submissions only." }, { status: 400 });
-    const submissions = await listCentralSubmissions() as any[];
-    const selected = submissions.filter(s => s.department === "IT" && (!period || s.period === period));
-    const records = selected.flatMap(s => (Array.isArray(s.rows) ? s.rows : []).map((row: ITRecord) => ({ ...row, period: s.period, submittedAt: s.submittedAt })));
-    if (!records.length) return NextResponse.json({ error: "No IT downtime records were found for the selected period." }, { status: 404 });
-    const counts = { GREEN: 0, AMBER: 0, RED: 0, "NOT REPORTED": 0 } as Record<string, number>;
-    records.forEach(row => { counts[classify(row)] = (counts[classify(row)] || 0) + 1; });
-    const redRows = records.filter(row => classify(row) === "RED");
-    const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 38, bufferPages: true, info: { Title: "IT Downtime - ORMD Analysis Report", Author: "KRI Management System" } });
-    const chunks: Buffer[] = [];
-    doc.on("data", chunk => chunks.push(Buffer.from(chunk)));
-    const completed = new Promise<Buffer>((resolve, reject) => { doc.on("end", () => resolve(Buffer.concat(chunks))); doc.on("error", reject); });
-    const navy = "#15364d";
-    doc.fillColor(navy).font("Helvetica-Bold").fontSize(18).text("IT DOWNTIME – ORMD ANALYSIS REPORT", { align: "center" });
-    doc.moveDown(0.25).fillColor("#52616b").font("Helvetica").fontSize(9).text("Reporting period: " + (period || "All available periods") + "  |  Generated: " + new Date().toLocaleString("en-GB", { timeZone: "Asia/Kathmandu" }) + " (Nepal time)", { align: "center" });
-    doc.moveDown(1);
-    const stats = [["TOTAL RECORDS", String(records.length)], ["GREEN", String(counts.GREEN)], ["AMBER", String(counts.AMBER)], ["RED / RCA TRIGGER", String(counts.RED)]];
-    stats.forEach((item, i) => {
-      const x = 38 + i * 178;
-      doc.roundedRect(x, doc.y, 164, 45, 5).fill("#f0f4f7");
-      doc.fillColor("#536575").font("Helvetica-Bold").fontSize(8).text(item[0], x + 8, doc.y + 8, { width: 148, align: "center" });
-      doc.fillColor(navy).fontSize(16).text(item[1], x + 8, doc.y + 22, { width: 148, align: "center" });
-    });
-    doc.y += 62;
-    doc.fillColor(navy).font("Helvetica-Bold").fontSize(12).text("Assessment methodology");
-    doc.fillColor("#263746").font("Helvetica").fontSize(9).text("System outage tolerance: Green < 60 minutes; Amber 60–120 minutes inclusive; Red > 120 minutes. Reported hours are converted to minutes for classification. Red is a mandatory detailed-analysis and root-cause-analysis trigger for ORMD review and ORMC reporting.");
-    doc.moveDown(0.8);
-    doc.fillColor(navy).font("Helvetica-Bold").fontSize(12).text("Incident register");
-    const cols = [{t:"Period",x:38,w:60},{t:"KRI title / component",x:101,w:155},{t:"Location",x:260,w:70},{t:"Hours",x:333,w:50},{t:"Status",x:386,w:58},{t:"Incident remarks",x:447,w:310}];
-    const drawHeader = () => {
-      const y=doc.y; doc.rect(38,y,719,22).fill(navy);
-      cols.forEach(c=>doc.fillColor("#fff").font("Helvetica-Bold").fontSize(7.5).text(c.t,c.x+3,y+7,{width:c.w-6,lineBreak:false}));
-      doc.y=y+27;
-    };
-    drawHeader();
-    records.forEach((row,index) => {
-      const status=classify(row); const y=doc.y; const height=30;
-      if(y+height>530){doc.addPage();drawHeader();}
-      const yy=doc.y;
-      if(index%2===0)doc.rect(38,yy-2,719,height).fill("#f4f7f9");
-      const vals=[String(row.period||""),String(row.component||row.indicator||""),String(row.location||""),String(row.totalHours??row.actual??""),status,String(row.remarks||"")];
-      cols.forEach((c,i)=>doc.fillColor(i===4&&status==="RED"?"#b42318":i===4&&status==="AMBER"?"#9a6700":"#263746").font(i===4?"Helvetica-Bold":"Helvetica").fontSize(7.2).text(vals[i],c.x+3,yy+4,{width:c.w-6,height:22,ellipsis:true,lineBreak:true}));
-      doc.y=yy+height;
-    });
-    doc.addPage();
-    doc.fillColor(navy).font("Helvetica-Bold").fontSize(14).text("ORMD review and ORMC escalation considerations");
-    doc.moveDown(0.6);
-    doc.fillColor("#263746").font("Helvetica").fontSize(9).text("The following Red incidents exceed the bank's documented 120-minute tolerance and require detailed incident analysis and root cause analysis. ORMD should validate the incident narrative, service impact, cause, recovery, repeat occurrence, control weaknesses and action ownership before deciding the ORMC escalation.");
-    doc.moveDown(0.8);
-    if(!redRows.length) doc.text("No Red incidents were identified in the selected dataset.");
-    redRows.forEach((row,i)=>{
-      doc.fillColor(navy).font("Helvetica-Bold").fontSize(10).text((i+1)+". "+String(row.component||row.indicator||"IT component")+" – "+String(row.location||"Location not stated"));
-      doc.fillColor("#263746").font("Helvetica").fontSize(9).text("Downtime: "+String(row.totalHours??row.actual??"")+" hours. Description: "+String(row.remarks||"No description supplied."));
-      doc.text("Required ORMD follow-up: document root cause; assess customer, transaction and operational impact; identify immediate containment and recovery actions; assign corrective/preventive action owner and target date; assess repeat incidents and residual risk; record ORMC reporting decision.");
-      doc.moveDown(0.5);
-    });
-    doc.moveDown(0.8).fillColor(navy).font("Helvetica-Bold").fontSize(11).text("Recommended ORMC report contents");
-    ["Incident summary and affected IT service/location(s)","Duration, timeline, service and business impact","Root cause and contributing factors","Recovery, workaround and DR-site activation details where relevant","Corrective/preventive actions, accountable owner and due date","Repeat occurrence, residual risk and ORMD recommendation"].forEach(item=>doc.fillColor("#263746").font("Helvetica").fontSize(9).text("• "+item));
-    doc.moveDown(1).fillColor("#667784").font("Helvetica-Oblique").fontSize(8).text("Prepared from demo submissions for ORMD analysis. This is a decision-support report, not an approved ORMC paper. ORMD must validate facts, complete RCA and approve escalation. Use synthetic data only.");
-    doc.end();
-    const pdf=await completed;
-    return new NextResponse(new Uint8Array(pdf),{status:200,headers:{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="IT_ORMD_Analysis_Report.pdf"',"Cache-Control":"no-store"}});
-  } catch(error) {
-    return NextResponse.json({error:error instanceof Error?error.message:"Unable to generate IT analysis report."},{status:503});
-  }
+type ITRecord = { title?:string; component?:string; location?:string; totalHours?:string; actual?:string; remarks?:string; riskStatus?:string; requiresRca?:boolean };
+function classify(row:ITRecord){if(row.riskStatus)return row.riskStatus;const h=Number(row.totalHours??row.actual);if(!Number.isFinite(h)||h<0)return "NOT REPORTED";return h*60<60?"GREEN":h*60<=120?"AMBER":"RED";}
+export async function GET(request:NextRequest){
+ try{
+  const department=request.nextUrl.searchParams.get("department")||"IT",period=request.nextUrl.searchParams.get("period")||"";
+  if(department!=="IT")return NextResponse.json({error:"This report is currently available for IT submissions only."},{status:400});
+  const submissions=await listCentralSubmissions() as any[];
+  const selected=submissions.filter(s=>s.department==="IT"&&(!period||s.period===period));
+  const records=selected.flatMap(s=>(Array.isArray(s.rows)?s.rows:[]).map((r:ITRecord)=>({...r,period:s.period,submittedAt:s.submittedAt,submittedBy:s.submittedBy})));
+  if(!records.length)return NextResponse.json({error:"No IT downtime records found for this period."},{status:404});
+  const counts={GREEN:0,AMBER:0,RED:0,"NOT REPORTED":0} as Record<string,number>;records.forEach(r=>counts[classify(r)]=(counts[classify(r)]||0)+1);
+  const reds=records.filter(r=>classify(r)==="RED"),ambers=records.filter(r=>classify(r)==="AMBER");
+  const doc=new PDFDocument({size:"A4",layout:"landscape",margin:38,bufferPages:true,info:{Title:"IT Downtime - ORMD Analysis Report",Author:"Nabil Bank KRI Demonstration System"}});
+  const chunks:Buffer[]=[];doc.on("data",c=>chunks.push(Buffer.from(c)));const done=new Promise<Buffer>((resolve,reject)=>{doc.on("end",()=>resolve(Buffer.concat(chunks)));doc.on("error",reject);});
+  const green="#176b3b",dark="#17452e",muted="#63776a",line="#dce8de";
+  const heading=(t:string)=>{doc.moveDown(.45).fillColor(dark).font("Helvetica-Bold").fontSize(12).text(t);doc.moveDown(.25);};
+  const paragraph=(t:string)=>doc.fillColor("#34483b").font("Helvetica").fontSize(9).text(t,{lineGap:2});
+  doc.fillColor(green).font("Helvetica-Bold").fontSize(9).text("NABIL BANK  |  OPERATIONAL RISK MANAGEMENT");
+  doc.moveDown(.6).fillColor(dark).font("Helvetica-Bold").fontSize(21).text("IT DOWNTIME");
+  doc.fillColor(dark).font("Helvetica-Bold").fontSize(15).text("ORMD Analysis Report");
+  doc.moveDown(.3).fillColor(muted).font("Helvetica").fontSize(9).text("Reporting period: "+(period||"All available periods")+"     Generated: "+new Date().toLocaleString("en-GB",{timeZone:"Asia/Kathmandu"})+" (Nepal time)");
+  doc.moveDown(.8);doc.strokeColor(line).moveTo(38,doc.y).lineTo(804,doc.y).stroke();doc.moveDown(.8);
+  const metrics=[["TOTAL RECORDS",records.length],["GREEN",counts.GREEN],["AMBER",counts.AMBER],["RED · RCA TRIGGER",counts.RED]];
+  const x0=38,w=180,gap=12,y=doc.y;
+  metrics.forEach(([label,value],i)=>{const x=x0+i*(w+gap);doc.roundedRect(x,y,w,54,6).fill("#f1f6f1");doc.fillColor(muted).font("Helvetica-Bold").fontSize(8).text(String(label),x+10,y+10,{width:w-20,align:"center"});doc.fillColor(dark).font("Helvetica-Bold").fontSize(19).text(String(value),x+10,y+25,{width:w-20,align:"center"});});doc.y=y+70;
+  heading("1. Executive summary");
+  paragraph("This report summarizes "+records.length+" IT downtime record(s) received for "+(period||"the selected reporting period")+". "+counts.RED+" Red record(s) exceeded the 120-minute tolerance and require detailed incident analysis and root cause analysis (RCA). "+counts.AMBER+" Amber record(s) fell within the 60–120 minute band and should be reviewed for preventive action. ORMD must validate the reported facts and decide whether escalation to ORMC is warranted.");
+  heading("2. Tolerance and classification");
+  paragraph("Green: below 60 minutes. Amber: 60 to 120 minutes inclusive. Red: above 120 minutes. Reported hours are converted to minutes for classification. The same threshold is applied to the reported IT components and affected locations.");
+  heading("3. Incident register");
+  const cols=[{t:"Period",x:38,w:65},{t:"KRI / component",x:105,w:155},{t:"Location",x:262,w:75},{t:"Hours",x:339,w:48},{t:"RAG",x:389,w:48},{t:"Incident description",x:439,w:365}];
+  const drawHeader=()=>{const yy=doc.y;doc.rect(38,yy,766,22).fill(dark);cols.forEach(c=>doc.fillColor("#fff").font("Helvetica-Bold").fontSize(7.5).text(c.t,c.x+3,yy+7,{width:c.w-6}));doc.y=yy+27;};
+  drawHeader();
+  records.forEach((r,i)=>{const s=classify(r);const desc=String(r.remarks||"—");const h=Math.max(28,Math.min(48,doc.heightOfString(desc,{width:359,font:"Helvetica",fontSize:7.5})+9));if(doc.y+h>535){doc.addPage();drawHeader();}const yy=doc.y;if(i%2===0)doc.rect(38,yy-2,766,h).fill("#f5f8f5");const vals=[String(r.period||""),String(r.component||r.title||"IT service"),String(r.location||"—"),String(r.totalHours??r.actual??"—"),s,desc];cols.forEach((c,j)=>{const color=j===4&&s==="RED"?"#ad343d":j===4&&s==="AMBER"?"#8a6018":j===4&&s==="GREEN"?green:"#34483b";doc.fillColor(color).font(j===4?"Helvetica-Bold":"Helvetica").fontSize(7.5).text(vals[j],c.x+3,yy+4,{width:c.w-6,height:h-5,ellipsis:true});});doc.y=yy+h;});
+  doc.addPage();heading("4. ORMD review and action requirements");
+  paragraph("Red records require a documented RCA. For each incident, ORMD should confirm the timeline, affected service and locations, customer and transaction impact, recovery method, DR-site activation where applicable, contributing control weaknesses and whether the event has occurred previously. Corrective and preventive actions should have a named owner and target completion date.");
+  doc.moveDown(.5);
+  if(!reds.length)paragraph("No Red incidents were identified in the submitted records for this period.");
+  reds.forEach((r,i)=>{doc.fillColor("#ad343d").font("Helvetica-Bold").fontSize(10).text("RED "+(i+1)+" · "+String(r.component||r.title||"IT component")+" · "+String(r.location||"Location not specified"));paragraph("Downtime: "+String(r.totalHours??r.actual??"—")+" hour(s). Incident: "+String(r.remarks||"No incident description provided."));paragraph("RCA / action record: Root cause: ______________________________   Impact: ______________________________   Action owner: __________________   Due date: ______________");doc.moveDown(.45);});
+  heading("5. Amber records for preventive review");
+  if(!ambers.length)paragraph("No Amber records were identified.");
+  ambers.forEach((r,i)=>paragraph((i+1)+". "+String(r.component||r.title||"IT component")+" · "+String(r.location||"Location not specified")+" · "+String(r.totalHours??r.actual??"—")+" hour(s): "+String(r.remarks||"No remarks provided.")));
+  heading("6. ORMC paper – recommended contents");
+  ["Incident overview, affected service and location(s)","Duration, incident timeline and business/customer impact","Root cause, contributing factors and control weaknesses","Recovery, workaround and DR-site activation details","Corrective/preventive actions, accountable owner and target date","Repeat occurrence, residual risk and ORMD recommendation"].forEach(t=>doc.fillColor("#34483b").font("Helvetica").fontSize(9).text("• "+t,{indent:8}));
+  heading("7. ORMD conclusion and approval");
+  paragraph("ORMD assessment / recommendation: ______________________________________________________________________________________");
+  paragraph("ORMD reviewer: __________________________________     Review date: __________________     ORMC escalation:  Yes / No / Pending");
+  doc.moveDown(.8).fillColor(muted).font("Helvetica-Oblique").fontSize(8).text("Prepared from submitted demonstration data for ORMD review. This is a decision-support report, not an approved ORMC paper. Validate source data, complete RCA and obtain appropriate approvals before formal circulation. Use synthetic data only.");
+  doc.end();const pdf=await done;
+  return new NextResponse(new Uint8Array(pdf),{status:200,headers:{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="IT_ORMD_Analysis_Report.pdf"',"Cache-Control":"no-store"}});
+ }catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Unable to generate report."},{status:503});}
 }
