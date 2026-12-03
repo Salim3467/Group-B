@@ -20,7 +20,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Select **Open KRI workspace** from the dashboard.
+Open [http://localhost:3000](http://localhost:3000) and sign in. ORMD Admin opens the restored full KRI dashboard at `/dashboard`; Head Office users continue to their department workspace, and Finance & Planning users open the assessment module.
 
 ## Demonstration workflow
 
