@@ -21,7 +21,7 @@ export default function OrmdAdminDashboard() {
     catch(e){setError(e instanceof Error?e.message:"Unable to load central submissions.");}
     finally{setLoading(false);}
   }
-  useEffect(()=>{void refresh();},[]);
+  useEffect(()=>{void refresh();const timer=window.setInterval(()=>{void refresh();},15000);const onFocus=()=>{void refresh();};window.addEventListener("focus",onFocus);return()=>{window.clearInterval(timer);window.removeEventListener("focus",onFocus);};},[]);
   const departments=useMemo(()=>["All departments",...Array.from(new Set(submissions.map(item=>item.department))).sort()], [submissions]);
   const visible=filter==="All departments"?submissions:submissions.filter(item=>item.department===filter);
   const finance= submissions.filter(item=>item.submissionType.includes("FINANCE"));
