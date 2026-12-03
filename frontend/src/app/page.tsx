@@ -1,38 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 export default function LoginPage() {
-  const [portal, setPortal] = useState<"admin" | "ho" | null>(null);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/session").then(async response => {
+      if (!response.ok) return;
+      const session = await response.json();
+      window.location.replace(session.role === "admin" ? "/admin" : "/department-portal");
+    }).catch(() => undefined);
+  }, []);
+
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError(""); setLoading(true);
+    try {
+      const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to sign in.");
+      window.location.assign(result.redirectTo);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to sign in.");
+      setLoading(false);
+    }
+  }
+
   return (
     <main style={{minHeight:"100vh",background:"#f3f6f8",display:"grid",placeItems:"center",padding:24,fontFamily:"Arial,sans-serif",color:"#183548"}}>
-      <section style={{width:"min(100%,900px)",background:"#fff",border:"1px solid #dfe7eb",borderRadius:18,overflow:"hidden",boxShadow:"0 18px 55px #17394b12"}}>
+      <section style={{width:"min(100%,520px)",background:"#fff",border:"1px solid #dfe7eb",borderRadius:18,overflow:"hidden",boxShadow:"0 18px 55px #17394b12"}}>
         <header style={{background:"#123b50",color:"#fff",padding:"28px 34px"}}>
           <div style={{fontSize:12,letterSpacing:2,opacity:.8}}>NABIL BANK · OPERATIONAL RISK MANAGEMENT</div>
-          <h1 style={{fontSize:28,margin:"12px 0 6px"}}>KRI Management System</h1>
-          <p style={{margin:0,fontSize:14,opacity:.85}}>Secure access to Key Risk Indicator reporting and monitoring</p>
+          <h1 style={{fontSize:27,margin:"12px 0 6px"}}>KRI Management System</h1>
+          <p style={{margin:0,fontSize:13,opacity:.85}}>Demo access · Role-based workspace</p>
         </header>
-        <div style={{padding:34}}>
-          <h2 style={{fontSize:20,margin:"0 0 8px"}}>Sign in to your workspace</h2>
-          <p style={{color:"#637784",fontSize:13,lineHeight:1.6,margin:"0 0 22px"}}>Choose your access portal. Authentication is intended to use the Bank’s Microsoft Entra ID (Active Directory) single sign-on.</p>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:14}}>
-            <button onClick={()=>setPortal("admin")} style={{textAlign:"left",border:portal==="admin"?"2px solid #168078":"1px solid #dce5e9",background:portal==="admin"?"#f1faf8":"#fff",borderRadius:12,padding:20,cursor:"pointer",color:"#183548"}}>
-              <div style={{fontSize:11,fontWeight:800,letterSpacing:1,color:"#168078"}}>PORTAL 01</div><h3 style={{fontSize:17,margin:"10px 0 5px"}}>ORMD Admin / Owner</h3><p style={{fontSize:12,color:"#637784",lineHeight:1.5,margin:0}}>Consolidated monitoring, collection cycles, follow-ups, approvals and reports.</p>
-            </button>
-            <button onClick={()=>setPortal("ho")} style={{textAlign:"left",border:portal==="ho"?"2px solid #168078":"1px solid #dce5e9",background:portal==="ho"?"#f1faf8":"#fff",borderRadius:12,padding:20,cursor:"pointer",color:"#183548"}}>
-              <div style={{fontSize:11,fontWeight:800,letterSpacing:1,color:"#168078"}}>PORTAL 02</div><h3 style={{fontSize:17,margin:"10px 0 5px"}}>Head Office Units</h3><p style={{fontSize:12,color:"#637784",lineHeight:1.5,margin:0}}>Department-specific KRI templates, submissions and ORMD clarification responses.</p>
-            </button>
+        <form onSubmit={signIn} style={{padding:30}}>
+          <h2 style={{fontSize:20,margin:"0 0 7px"}}>Sign in</h2>
+          <p style={{color:"#637784",fontSize:13,lineHeight:1.6,margin:"0 0 20px"}}>Use the demo account assigned to your role. ORMD Admin has consolidated monitoring access; HO users can access only their own department workspace.</p>
+          <label style={{display:"grid",gap:7,fontSize:13,fontWeight:700,marginBottom:15}}>Username
+            <input autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} required style={fieldStyle}/>
+          </label>
+          <label style={{display:"grid",gap:7,fontSize:13,fontWeight:700,marginBottom:18}}>Password
+            <input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required style={fieldStyle}/>
+          </label>
+          {error && <p role="alert" style={{background:"#fff1f0",color:"#a12b24",padding:11,borderRadius:8,fontSize:12,lineHeight:1.5}}>{error}</p>}
+          <button type="submit" disabled={loading} style={{width:"100%",background:"#176f6b",color:"#fff",border:0,borderRadius:8,padding:13,fontWeight:800,cursor:loading?"wait":"pointer",opacity: loading ? 0.7 : 1}}>{loading?"Signing in…":"Sign in to KRI System"}</button>
+          <div style={{marginTop:18,padding:12,borderRadius:8,background:"#fff8e8",color:"#76571c",fontSize:11,lineHeight:1.6}}>
+            <b>Demonstration environment only.</b> This is not Bank Microsoft Entra ID SSO and must not be used for production or real confidential data. Login requires deployment environment variables to be configured.
           </div>
-          {portal && <div style={{marginTop:20,padding:16,borderRadius:10,background:"#fff8e8",border:"1px solid #f0dfb8",fontSize:12,lineHeight:1.6,color:"#72541b"}}>
-            <b>{portal==="admin"?"ORMD Admin / Owner":"HO Units"} selected.</b> Microsoft Entra ID SSO has not yet been connected to the Bank tenant. Access will remain unavailable until Bank IT completes the application registration, redirect URI and authorized group/department mapping. This prototype selection does not authenticate or grant access.
-          </div>}
-          <div style={{marginTop:24,borderTop:"1px solid #edf1f3",paddingTop:16,fontSize:11,color:"#87959d"}}>Prototype sign-in screen · Production access requires Bank-approved SSO and server-side role enforcement.</div>
-          <div style={{marginTop:14,fontSize:12,color:"#637784"}}>
-            Communications workflow preview: <a href="/ormd-communications" style={{color:"#168078",fontWeight:700}}>Open email & follow-up prototype</a>.
-            <div style={{marginTop:5,fontSize:11}}>Demo only. This route is not protected by authentication and does not send real emails.</div>
-          </div>
-        </div>
+        </form>
       </section>
     </main>
   );
 }
+const fieldStyle = { width:"100%",boxSizing:"border-box" as const,border:"1px solid #cbd5e1",borderRadius:8,padding:"12px",fontSize:14,color:"#183548",background:"#fff" };
