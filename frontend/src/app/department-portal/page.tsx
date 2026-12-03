@@ -54,6 +54,16 @@ export default function DepartmentPortal() {
   const [hrCurrent, setHrCurrent] = useState("");
   const [hrRemarks, setHrRemarks] = useState("");
   const [message, setMessage] = useState("");
+  const [authLoaded, setAuthLoaded] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/session").then(async response => {
+      if (!response.ok) throw new Error("Session expired");
+      const session = await response.json();
+      if (session.role === "IT" || session.role === "HR" || session.role === "Digital Banking") setDepartment(session.department as Department);
+      else window.location.replace("/admin");
+    }).catch(() => window.location.replace("/")).finally(() => setAuthLoaded(true));
+  }, []);
 
   useEffect(() => {
     if (!hasTemplate(department)) {
@@ -174,13 +184,14 @@ export default function DepartmentPortal() {
   }
 
   const monthly = department !== "HR";
+  if (!authLoaded) return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",fontFamily:"Arial,sans-serif",color:"#1c3547"}}>Loading your department workspace…</main>;
   return (
     <main className="departmentPortal" style={{minHeight:"100vh",background:"#f3f6f8",color:"#1c3547",fontFamily:"Arial, sans-serif",padding:"28px 16px"}}>
       <div style={{maxWidth:1050,margin:"0 auto"}}>
         <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,flexWrap:"wrap",marginBottom:22}}>
           <a href="/" style={{color:"#176f6b",fontWeight:800,textDecoration:"none"}}>← NABIL KRI MANAGEMENT</a>
           <span style={{fontSize:12,color:"#6d7f8b"}}>Head Office · HO Units</span>
-          {department && <button onClick={()=>{setDepartment(null);setMessage("");}} style={secondaryButton}>← All HO Units</button>}
+
           <a href="/kri-workspace" style={{color:"#176f6b",fontWeight:800,textDecoration:"none"}}>Open KRI workspace →</a>
         </header>
         {department === null ? (
