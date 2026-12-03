@@ -22,7 +22,15 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) and sign in. ORMD Admin users are routed to the original full KRI dashboard at `/dashboard`; department users are routed to their department workspace, and Finance & Planning users are routed to its assessment module.
 
-## Post-login landing pages\n\n- **ORMD Admin / Owner:** the restored original KRI dashboard (`/dashboard`) with the upload control, monitoring overview, department progress, KRI exceptions and links to the work modules.\n- **Head Office department users:** their department workspace (`/department-portal`).\n- **Finance & Planning:** the Finance & Planning assessment module (`/finance-planning`).\n\nThe login page remains the application entry point (`/`). Dashboard access is protected by the demo session and admin role middleware.\n\n## Demonstration workflow
+## Post-login landing pages
+
+- **ORMD Admin / Owner:** the restored original KRI dashboard (`/dashboard`) with the upload control, monitoring overview, department progress, KRI exceptions and links to the work modules.
+- **Head Office department users:** their department workspace (`/department-portal`).
+- **Finance & Planning:** the Finance & Planning assessment module (`/finance-planning`).
+
+The login page remains the application entry point (`/`). Dashboard access is protected by the demo session and admin role middleware.
+
+## Demonstration workflow
 
 1. Open **Collection** and set the reporting period and cycle start date.
 2. Select whether the quarterly HR submission is due in this cycle.
