@@ -37,7 +37,7 @@ export default function OrmdAdminDashboard() {
     <div style={{maxWidth:1250,margin:"0 auto"}}>
       <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,flexWrap:"wrap",marginBottom:22}}>
         <div><a href="/" style={{fontSize:11,fontWeight:800,letterSpacing:1,color:"#168078",textDecoration:"none"}}>NABIL BANK · ORMD</a><h1 style={{fontSize:27,margin:"8px 0 4px"}}>Operational Risk Dashboard</h1><p style={{margin:0,color:"#6b7e88",fontSize:13}}>Consolidated departmental KRI and regulatory submissions</p></div>
-        <div style={{display:"flex",alignItems:"center",gap:10}}><div style={{background:"#eaf3f1",color:"#176f68",borderRadius:20,padding:"9px 13px",fontSize:11,fontWeight:800}}>ORMD ADMIN WORKSPACE</div><button onClick={async()=>{await fetch("/api/auth/logout",{method:"POST"});window.location.assign("/");}} style={{border:"1px solid #d6e1e5",background:"#fff",borderRadius:8,padding:"9px 12px",cursor:"pointer",fontWeight:700,color:"#345"}}>Logout</button></div>
+        <div style={{display:"flex",alignItems:"center",gap:10}}><div style={{background:"#eaf3f1",color:"#176f68",borderRadius:20,padding:"9px 13px",fontSize:11,fontWeight:800}}>OPEN DEMO ADMIN PORTAL</div><a href="/" style={{border:"1px solid #d6e1e5",background:"#fff",borderRadius:8,padding:"9px 12px",textDecoration:"none",fontWeight:700,color:"#345"}}>All portals</a></div>
       </header>
       <section style={{background:"#fff",border:"1px solid #e0e8eb",borderRadius:12,padding:18,marginBottom:18}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><b style={{fontSize:11,letterSpacing:1,color:"#168078"}}>LIVE SUBMISSION POSITION</b><button onClick={()=>void refresh()} style={{border:"1px solid #d5e0e6",background:"#fff",borderRadius:7,padding:"8px 12px",fontSize:11,fontWeight:700,cursor:"pointer"}}>Refresh submissions</button></div>
@@ -66,7 +66,7 @@ export default function OrmdAdminDashboard() {
       <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(250px,1fr))",gap:13}}>
         {actions.map(([n,title,desc,href])=><a key={n} href={href} style={{display:"block",textDecoration:"none",color:"inherit",background:"#fff",border:"1px solid #e0e8eb",borderRadius:11,padding:18}}><div style={{fontSize:11,fontWeight:800,color:"#168078"}}>{n}</div><h2 style={{fontSize:16,margin:"9px 0 6px"}}>{title}</h2><p style={{fontSize:12,lineHeight:1.6,color:"#6b7e88",margin:0}}>{desc}</p><div style={{fontSize:12,fontWeight:800,color:"#176f68",marginTop:15}}>Open module →</div></a>)}
       </section>
-      <footer style={{fontSize:10,color:"#98a3a8",marginTop:20}}>Demo portal · shared storage is intended for synthetic test data only. Production use requires Bank-approved database, identity and security controls.</footer>
+      <footer style={{fontSize:10,color:"#98a3a8",marginTop:20}}>Public demo portal: anyone with this URL can view submissions. Use synthetic data only. Production use requires Bank-approved identity, access controls, database and security safeguards.</footer>
     </div>
   </main>;
 }
