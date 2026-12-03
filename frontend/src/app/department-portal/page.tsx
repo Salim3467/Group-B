@@ -12,7 +12,6 @@ const defaults: Record<string, string[]> = {
 
 export default function DepartmentPortal() {
   const [department,setDepartment]=useState("");
-  const [username,setUsername]=useState("");
   const [period,setPeriod]=useState("2083/09");
   const [rows,setRows]=useState<DataRow[]>([]);
   const [file,setFile]=useState<File|null>(null);
@@ -22,13 +21,12 @@ export default function DepartmentPortal() {
   const [history,setHistory]=useState<Record<string,unknown>[]>([]);
 
   async function load() {
-    const response=await fetch("/api/auth/session");
-    if(!response.ok){window.location.replace("/");return;}
-    const session=await response.json();
-    if(session.role==="admin"){window.location.replace("/admin");return;}
-    setDepartment(session.department||session.role);setUsername(session.username||"");
-    setRows((defaults[session.department||session.role]||[]).map(indicator=>({indicator,actual:"",threshold:"",unit:"",remarks:""})));
-    const submissions=await fetch("/api/submissions");
+    const requested = new URLSearchParams(window.location.search).get("department") || "IT";
+    const allowed = ["IT", "HR", "Digital Banking", "Finance & Planning"];
+    const selected = allowed.includes(requested) ? requested : "IT";
+    setDepartment(selected);
+    setRows((defaults[selected]||[]).map(indicator=>({indicator,actual:"",threshold:"",unit:"",remarks:""})));
+    const submissions=await fetch("/api/submissions?department="+encodeURIComponent(selected));
     if(submissions.ok){const data=await submissions.json();setHistory(data.submissions||[]);}
   }
   useEffect(()=>{void load();},[]);
@@ -44,13 +42,13 @@ export default function DepartmentPortal() {
     if(filled.some(row=>!row.indicator.trim()||row.actual.trim()==="")){setMessage("Complete the indicator and actual value for each entered row.");return;}
     setBusy(true);setMessage("");
     try{
-      const form=new FormData();form.append("period",period);form.append("notes",notes);form.append("rows",JSON.stringify(filled));
+      const form=new FormData();form.append("department",department);form.append("period",period);form.append("notes",notes);form.append("rows",JSON.stringify(filled));
       if(file)form.append("file",file);
       const response=await fetch("/api/submissions",{method:"POST",body:form});
       const result=await response.json();if(!response.ok)throw new Error(result.error||"Submission failed.");
       setMessage("Submission saved centrally and is now visible in the ORMD Admin portal.");
       setFile(null);setNotes("");
-      const refreshed=await fetch("/api/submissions");if(refreshed.ok){const data=await refreshed.json();setHistory(data.submissions||[]);}
+      const refreshed=await fetch("/api/submissions?department="+encodeURIComponent(department));if(refreshed.ok){const data=await refreshed.json();setHistory(data.submissions||[]);}
     }catch(error){setMessage(error instanceof Error?error.message:"Submission failed.");}
     finally{setBusy(false);}
   }
@@ -59,8 +57,8 @@ export default function DepartmentPortal() {
   return <main style={{minHeight:"100vh",background:"#f3f6f8",color:"#183548",fontFamily:"Arial,sans-serif",padding:25}}>
     <div style={{maxWidth:1180,margin:"0 auto"}}>
       <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:15,flexWrap:"wrap",marginBottom:22}}>
-        <div><div style={{fontSize:11,letterSpacing:1.5,color:"#168078",fontWeight:800}}>NABIL BANK · KRI MONITORING</div><h1 style={{fontSize:27,margin:"8px 0 5px"}}>{department||"Department"} – Data Submission Portal</h1><p style={{margin:0,color:"#6b7e88",fontSize:12}}>Welcome, {username}. Enter KRI actuals or upload the department workbook for ORMD review.</p></div>
-        <button onClick={async()=>{await fetch("/api/auth/logout",{method:"POST"});window.location.assign("/");}} style={{background:"#fff",border:"1px solid #d6e1e5",borderRadius:8,padding:"10px 14px",fontWeight:700,cursor:"pointer"}}>Logout</button>
+        <div><div style={{fontSize:11,letterSpacing:1.5,color:"#168078",fontWeight:800}}>NABIL BANK · KRI MONITORING</div><h1 style={{fontSize:27,margin:"8px 0 5px"}}>{department||"Department"} – Data Submission Portal</h1><p style={{margin:0,color:"#6b7e88",fontSize:12}}>Enter KRI actuals or upload the department workbook for ORMD review. No login is required in this demo.</p></div>
+        <a href="/" style={{background:"#fff",border:"1px solid #d6e1e5",borderRadius:8,padding:"10px 14px",fontWeight:700,textDecoration:"none",color:"#183548"}}>Portal selection</a>
       </header>
       <section style={{background:"#fff",border:"1px solid #e0e8eb",borderRadius:12,padding:20,marginBottom:18}}>
         <h2 style={{fontSize:17,margin:"0 0 14px"}}>1. Reporting details</h2>
