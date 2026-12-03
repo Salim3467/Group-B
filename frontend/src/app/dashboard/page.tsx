@@ -133,6 +133,25 @@ export default function Home() {
 
         <div className="welcomeStrip"><div><span className="stripEyebrow">MONTHLY OPERATIONAL RISK REVIEW</span><h2>{greeting}</h2><p>Monitor submissions, identify exceptions and follow up with departments from one workspace.</p></div></div>
 
+        <section aria-labelledby="portal-access-heading" style={{background:"#fff",border:"1px solid #e0e8eb",borderRadius:12,padding:20,margin:"18px 0"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:14}}>
+            <div><span className="sectionEyebrow">PORTAL ACCESS</span><h3 id="portal-access-heading" style={{fontSize:18,margin:"6px 0 3px",color:"#183548"}}>HO Units & ORMD Admin</h3><p style={{fontSize:12,color:"#6b7e88",margin:0}}>Open the relevant portal to submit KRI data or review departmental returns.</p></div>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10}}>
+            {[
+              {name:"ORMD Admin",desc:"Review submissions and monitor follow-up.",href:"/admin"},
+              {name:"Information Technology",desc:"Submit monthly IT KRI data.",href:"/it"},
+              {name:"Digital Banking",desc:"Submit monthly Digital Banking KRI data.",href:"/digital-banking"},
+              {name:"Human Resources",desc:"Submit quarterly HR KRI data.",href:"/hr"},
+              {name:"Finance & Planning",desc:"Upload regulatory parameters workbook.",href:"/finance-planning"},
+            ].map(portal=><a key={portal.href} href={portal.href} style={{display:"block",textDecoration:"none",color:"#183548",background:"#f7fafb",border:"1px solid #e2eaed",borderRadius:9,padding:14}}>
+              <b style={{display:"block",fontSize:13,marginBottom:6}}>{portal.name}</b>
+              <span style={{display:"block",fontSize:11,lineHeight:1.5,color:"#6b7e88",minHeight:34}}>{portal.desc}</span>
+              <span style={{display:"block",fontSize:11,fontWeight:800,color:"#176f68",marginTop:10}}>Open portal →</span>
+            </a>)}
+          </div>
+        </section>
+
         <section className="dashboardUpload">
           <div className="dashboardUploadIntro">
             <span className="sectionEyebrow">DATA INTAKE · FILE PROCESSING</span>
