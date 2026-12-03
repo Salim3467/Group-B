@@ -20,7 +20,11 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and sign in. ORMD Admin opens the restored full KRI dashboard at `/dashboard`; Head Office users continue to their department workspace, and Finance & Planning users open the assessment module.
+Open [http://localhost:3000](http://localhost:3000). The home page opens the restored full KRI dashboard directly at `/dashboard`; no login is required for this demonstration dashboard.
+
+## Direct dashboard access
+
+The `/` home route redirects directly to `/dashboard`. The demonstration dashboard and its file-inspection/report endpoints are accessible without signing in. This is intentionally public demo access and must contain synthetic data only; do not use confidential bank information.
 
 ## Demonstration workflow
 
