@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 const COOKIE = "kri_demo_session";
 const ADMIN_PATHS = ["/admin", "/ormd-communications", "/finance-planning", "/kri-workspace", "/kri-report", "/operational-tolerance"];
+function decodeBase64Url(value: string) { const normalized = value.replace(/-/g, "+").replace(/_/g, "/"); return atob(normalized + "=".repeat((4 - normalized.length % 4) % 4)); }
 async function validSession(token: string | undefined) {
   try {
     if (!token) return null;
@@ -9,10 +10,9 @@ async function validSession(token: string | undefined) {
     const secret = process.env.DEMO_AUTH_SECRET;
     if (!payload || !signature || !secret || secret.length < 32) return null;
     const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
-    const valid = await crypto.subtle.verify("HMAC", key, Uint8Array.from(atob(signature.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), new TextEncoder().encode(payload));
+    const valid = await crypto.subtle.verify("HMAC", key, Uint8Array.from(decodeBase64Url(signature), c => c.charCodeAt(0)), new TextEncoder().encode(payload));
     if (!valid) return null;
-    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const data = JSON.parse(atob(normalized)) as { username: string; role: string; department: string | null; exp: number };
+    const data = JSON.parse(decodeBase64Url(payload)) as { username: string; role: string; department: string | null; exp: number };
     if (!data.username || data.exp <= Math.floor(Date.now() / 1000) || !["admin", "IT", "HR", "Digital Banking"].includes(data.role)) return null;
     return data;
   } catch { return null; }
@@ -27,6 +27,7 @@ export async function middleware(request: NextRequest) {
     const url = new URL("/", request.url); url.searchParams.set("next", path); return NextResponse.redirect(url);
   }
   const isAdminPath = ADMIN_PATHS.some(item => path === item || path.startsWith(item + "/"));
+  if (isApi && session.role !== "admin") return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   if (session.role !== "admin" && isAdminPath) {
     if (isApi) return NextResponse.json({ error: "Admin access required." }, { status: 403 });
     return NextResponse.redirect(new URL("/department-portal", request.url));
