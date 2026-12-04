@@ -30,3 +30,28 @@ export async function listCentralSubmissions() {
 export async function saveCentralSubmission(value: Record<string, unknown>) {
   await command<number>([["RPUSH", KEY, JSON.stringify(value)]]);
 }
+
+
+export async function deleteCentralSubmissionsByDepartment(department: string) {
+  // Keep the filter and rewrite atomic so submissions from other departments survive.
+  const script = `
+    local items = redis.call("LRANGE", KEYS[1], 0, -1)
+    local kept = {}
+    local removed = 0
+    for _, raw in ipairs(items) do
+      local ok, item = pcall(cjson.decode, raw)
+      if ok and item.department == ARGV[1] then
+        removed = removed + 1
+      else
+        table.insert(kept, raw)
+      end
+    end
+    redis.call("DEL", KEYS[1])
+    for _, raw in ipairs(kept) do
+      redis.call("RPUSH", KEYS[1], raw)
+    end
+    return removed
+  `;
+  const [removed] = await command<number>([["EVAL", script, 1, KEY, department]]);
+  return removed ?? 0;
+}
